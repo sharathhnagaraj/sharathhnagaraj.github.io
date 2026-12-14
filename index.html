@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sharath H Nagaraj | Process Excellence, Data &amp; AI</title>
+  <meta name="description" content="Sharath H Nagaraj turns messy processes into measurable, automated systems: KPI governance, data engineering and AI agents.">
+  <meta property="og:title" content="Sharath H Nagaraj | Process Excellence, Data & AI">
+  <meta property="og:description" content="I turn messy processes into measurable, automated systems, and I build AI agents that run my own work.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sharathhnagaraj.github.io/">
+  <meta name="theme-color" content="#05030f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2305030f' stroke='%2322D3EE' stroke-width='4'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='24' fill='%23A78BFA' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="cursor"></div>
+  <div class="cursor-follower"></div>
+  <canvas id="three-canvas"></canvas>
+  <div class="scroll-progress"></div>
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <div class="loader-ring"></div>
+      <div class="loader-ring"></div>
+      <div class="loader-ring"></div>
+      <span class="loader-text">SHN</span>
+    </div>
+    <div class="loader-count"><span id="loaderCount">0</span>%</div>
+  </div>
+
+  <div class="hud" aria-hidden="true">
+    <span class="hud-num" id="hudNum">01</span>
+    <span class="hud-bar"></span>
+    <span class="hud-name" id="hudName">Home</span>
+  </div>
+
+  <nav class="navbar">
+    <a href="#hero" class="nav-logo" data-track="nav_clicked" data-track-target="logo">SHN<span class="logo-dot"></span></a>
+    <div class="nav-links" id="navLinks"></div>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <main id="app"></main>
+
+  <footer class="footer" id="footer"></footer>
+
+  <noscript><p class="noscript">This portfolio needs JavaScript. Reach me at sharath.nagaraj24@gim.ac.in or on LinkedIn.</p></noscript>
+
+  <script src="analytics.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

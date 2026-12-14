@@ -1,0 +1,424 @@
+{
+  "meta": {
+    "updated": "2026-12-14",
+    "updatedBy": "Claude",
+    "siteUrl": "https://sharathhnagaraj.github.io/",
+    "title": "Sharath H Nagaraj | Process Excellence, Data & AI",
+    "description": "Sharath H Nagaraj turns messy processes into measurable, automated systems: KPI governance, data engineering and AI agents."
+  },
+  "analytics": {
+    "posthogKey": "phc_mXFbwKbQSHVxBLJsWcN5xxK8samPKooDd82fYpeUcZMi",
+    "posthogHost": "https://us.i.posthog.com",
+    "posthogProject": 817083
+  },
+  "person": {
+    "name": "Sharath H Nagaraj",
+    "firstLine": "Sharath",
+    "secondLine": "H Nagaraj",
+    "roles": [
+      "Business Process Excellence",
+      "Data & Automation",
+      "AI Builder"
+    ],
+    "tagline": "I turn messy processes into measurable, automated systems, and I build AI agents that run my own work.",
+    "summary": "Process-excellence and data professional. Three years of analytics at ExxonMobil Chemical across the US, UK and Canada; now building KPI governance and automation at Aditya Birla Health Insurance. Hands-on SQL across Snowflake and SAP on 200M+ record datasets, and a 30+ agent AI system I run every day. PGDM (Goa Institute of Management), B.E. Computer Science (RVCE).",
+    "location": "Mumbai, India",
+    "email": "sharath.nagaraj24@gim.ac.in",
+    "linkedin": "https://www.linkedin.com/in/sharath-h-nagaraj-968b62129",
+    "github": "https://github.com/sharathhnagaraj"
+  },
+  "heroStats": [
+    {
+      "prefix": "",
+      "value": 200,
+      "suffix": "M+",
+      "label": "Transactions migrated"
+    },
+    {
+      "prefix": "~$",
+      "value": 2,
+      "suffix": "M",
+      "label": "Quality costs cut"
+    },
+    {
+      "prefix": "~",
+      "value": 5000,
+      "suffix": "",
+      "label": "Hours saved / year"
+    }
+  ],
+  "marquee": [
+    "Process Excellence",
+    "KPI Governance",
+    "Data Engineering",
+    "Automation",
+    "NLP",
+    "AI Agents",
+    "Snowflake",
+    "Salesforce"
+  ],
+  "now": {
+    "items": [
+      {
+        "icon": "compass",
+        "title": "At work",
+        "text": "Building KPI governance, performance dashboards and process automation in Business Process Excellence at Aditya Birla Health Insurance."
+      },
+      {
+        "icon": "cpu",
+        "title": "On the side",
+        "text": "Running Shary, my 30+ agent AI operating system, and teaching it a new job every week."
+      },
+      {
+        "icon": "spark",
+        "title": "Thinking about",
+        "text": "How AI agents can take the busywork out of operations without taking the people out of the loop."
+      }
+    ]
+  },
+  "experience": [
+    {
+      "company": "Aditya Birla Health Insurance",
+      "role": "Management Trainee, Business Process Excellence",
+      "period": "Jun 2026 to Present",
+      "location": "Mumbai",
+      "summary": "Making a health insurer's operations measurable, governed and automated.",
+      "highlights": [
+        "Building the leadership SLA and KPI dashboard: one definition, one owner and one data source for every KPI, with trends and reasons for misses.",
+        "Designed the grievance function's governance framework, from a board-level committee down to daily huddles, with a KPI glossary, competitor benchmarks and a QC model.",
+        "Structured a Salesforce case-classification taxonomy with a suggestion model that auto-fills most tags, and specified auto-tagging and auto-allocation with IT and data science.",
+        "Modelling AHT, FTE and roster availability in Python; rebuilt the FTE logic of a Gen-AI document-processing business case."
+      ],
+      "tags": [
+        "KPI design",
+        "Governance",
+        "Salesforce",
+        "Python",
+        "Process automation"
+      ]
+    },
+    {
+      "company": "ExxonMobil Business Technology Solutions",
+      "role": "Business Data Analyst",
+      "period": "Aug 2020 to Aug 2023",
+      "location": "Bengaluru",
+      "summary": "Owned data and analytics projects for ExxonMobil Chemical's US, UK and Canada operations, from enterprise data to recommendations for senior leadership.",
+      "highlights": [
+        "Migrated 200M+ annual transactions across 100K+ accounts to Snowflake: ~40% faster processing and ~5,000 hours saved a year.",
+        "Measured cost of quality by joining SAP and Snowflake data; isolated demurrage, storage and defect drivers for a ~15% cut in quality costs (~$2M). The dashboard is still in use.",
+        "Built an NLP sentiment pipeline on customer feedback that surfaced ~$20M in projected revenue-recovery opportunities. 2022 Recognition Award.",
+        "Automated recurring reporting with Alteryx and aligned metric definitions across the UK, US and Canada."
+      ],
+      "tags": [
+        "Snowflake",
+        "SQL",
+        "SAP",
+        "Python",
+        "NLP",
+        "Power BI",
+        "Tableau",
+        "Alteryx"
+      ]
+    },
+    {
+      "company": "Aditya Birla Capital",
+      "role": "F.A.I.R. Summer Intern, Operations & Process Excellence",
+      "period": "Apr 2025 to Jun 2025",
+      "location": "Mumbai",
+      "summary": "Re-engineered retail lending disbursement and repayment operations.",
+      "highlights": [
+        "Analysed 46,000+ disbursement requests and baselined straight-through processing at 32.7%, mapping every drop-off point.",
+        "Designed rules-based automation targeting up to ~70% faster disbursement turnaround, with a real-time KPI dashboard.",
+        "Built a VBA credit-limit engine on decision-tree logic: daily refresh cut from 3 to 4 hours to about 10 minutes."
+      ],
+      "tags": [
+        "VBA",
+        "APIs",
+        "Decision trees",
+        "Process mapping",
+        "KPI dashboard"
+      ]
+    },
+    {
+      "company": "ExxonMobil Services & Technology",
+      "role": "Data Science Intern",
+      "period": "Dec 2019 to May 2020",
+      "location": "Bengaluru",
+      "summary": "Turned three years of chemical-sales transactions into cross-sell signals.",
+      "highlights": [
+        "Engineered 2016 to 2018 transaction data to map co-purchase patterns, with ~20% fewer data errors.",
+        "Built a recommendation engine for cross-sell and up-sell."
+      ],
+      "tags": [
+        "Python",
+        "Recommendation systems",
+        "Data quality"
+      ]
+    }
+  ],
+  "impact": [
+    {
+      "icon": "dollar",
+      "prefix": "~$",
+      "value": 2,
+      "suffix": "M",
+      "title": "Quality costs cut",
+      "text": "Cost-of-quality analytics at ExxonMobil Chemical cut quality-related costs by ~15%. The dashboard is still in use.",
+      "note": "ExxonMobil"
+    },
+    {
+      "icon": "clock",
+      "prefix": "~",
+      "value": 5000,
+      "suffix": "",
+      "title": "Hours saved a year",
+      "text": "Migrated 200M+ annual transactions to Snowflake and rebuilt the logic for ~40% faster processing.",
+      "note": "ExxonMobil"
+    },
+    {
+      "icon": "trend",
+      "prefix": "~$",
+      "value": 20,
+      "suffix": "M",
+      "title": "Opportunity surfaced",
+      "text": "Projected revenue-recovery opportunities found by my customer-feedback NLP pipeline. Won the 2022 Recognition Award.",
+      "note": "Projected"
+    },
+    {
+      "icon": "users",
+      "prefix": "",
+      "value": 600,
+      "suffix": "+",
+      "title": "Students placed",
+      "text": "Ran the placement process for 600+ students with 50+ firms as Senior Placement Coordinator at GIM.",
+      "note": "Leadership"
+    }
+  ],
+  "projects": [
+    {
+      "kicker": "ExxonMobil · NLP",
+      "title": "Finding the revenue hidden in complaints",
+      "problem": "Customer feedback across three regions was read ad hoc, so the biggest causes of lost revenue stayed invisible.",
+      "approach": "Built a Python NLP pipeline with sentiment analysis to tag and rank every complaint by driver.",
+      "result": "Delivery delays (45%) and support issues (30%) came out on top, worth ~$20M in projected revenue-recovery opportunities. 2022 Recognition Award.",
+      "tags": [
+        "Python",
+        "NLP",
+        "Sentiment analysis"
+      ]
+    },
+    {
+      "kicker": "Aditya Birla Capital · Process",
+      "title": "Unblocking the disbursement funnel",
+      "problem": "Only 32.7% of 46,000+ loan disbursement requests went straight through; the rest waited on people.",
+      "approach": "Mapped STP and non-STP flows, codified the rules as decision trees, and automated the clean path with VBA and APIs.",
+      "result": "Automation designed to cut turnaround by up to ~70%, and a credit-limit refresh that went from hours to about 10 minutes.",
+      "tags": [
+        "Process mining",
+        "Decision trees",
+        "VBA",
+        "APIs"
+      ]
+    },
+    {
+      "kicker": "RVCE × Wipro × IISc · Simulation",
+      "title": "A virtual test track for a driverless car",
+      "problem": "WIRIN, the Wipro and IISc driverless-car programme, needed a safe place to test before the road.",
+      "approach": "Imported 3D vehicle and city models into CARLA on Unreal Engine and enabled live streaming from ego vehicles.",
+      "result": "A working SDV-in-a-box test bench for the WIRIN programme.",
+      "tags": [
+        "CARLA",
+        "Unreal Engine",
+        "Computer vision",
+        "Python"
+      ]
+    },
+    {
+      "kicker": "RVCE · Deep learning",
+      "title": "Auto-annotation for self-driving data",
+      "problem": "Hand-labelling images for driving datasets was slow and error-prone.",
+      "approach": "Trained a Polygon-RNN model that draws object outlines for a human to correct, instead of starting from scratch.",
+      "result": "~30% efficiency gain and ~40% less annotation time.",
+      "tags": [
+        "Polygon-RNN",
+        "TensorFlow",
+        "Computer vision"
+      ]
+    }
+  ],
+  "builds": [
+    {
+      "name": "Shary",
+      "kind": "My AI operating system",
+      "status": "In daily use",
+      "text": "A team of 30+ AI agents I designed and run every day: morning briefs, research, builds, overnight shifts and a live map of every agent at work. It also keeps this site fresh.",
+      "tags": [
+        "Claude Code",
+        "Multi-agent",
+        "Automation"
+      ]
+    },
+    {
+      "name": "Bada Bhai",
+      "kind": "Hinglish assistant for kirana stores",
+      "status": "Prototype",
+      "text": "A backend that lets neighbourhood shopkeepers run their shop in the language they actually speak. It grew out of my research into India's kirana economy.",
+      "tags": [
+        "Node.js",
+        "LLMs",
+        "Vernacular UX"
+      ]
+    },
+    {
+      "name": "This portfolio",
+      "kind": "A site that keeps itself current",
+      "status": "Live",
+      "text": "A 3D WebGL site that Shary refreshes from my latest work every week, with privacy-friendly analytics that show which parts people actually read.",
+      "tags": [
+        "Three.js",
+        "GSAP",
+        "PostHog"
+      ]
+    }
+  ],
+  "method": {
+    "quote": "Automation isn't about removing people. It's about removing dependency.",
+    "steps": [
+      {
+        "title": "Go and see",
+        "text": "Walk the process. Break it into steps, owners, SLAs and exceptions."
+      },
+      {
+        "title": "Put a number on it",
+        "text": "Baseline before proposing anything, like the 32.7% straight-through rate."
+      },
+      {
+        "title": "Find the real cause",
+        "text": "Fishbone the problem, and ask why adoption fails, not just which tool to add."
+      },
+      {
+        "title": "Weigh three options",
+        "text": "Always including the status quo, with honest trade-offs."
+      },
+      {
+        "title": "Make the rules explicit",
+        "text": "Turn tacit know-how into decision trees and reference tables, so a policy change is a one-cell edit."
+      },
+      {
+        "title": "Automate the clean path",
+        "text": "Route exceptions to people, validate against the human baseline, then hand over with a dashboard and owners."
+      }
+    ],
+    "beliefs": [
+      "One KPI, one owner, one definition.",
+      "Cut scope aggressively.",
+      "Individual success isn't funnel success."
+    ]
+  },
+  "skills": {
+    "groups": [
+      {
+        "icon": "code",
+        "title": "Data & databases",
+        "items": [
+          "SQL (Snowflake, SAP)",
+          "Snowflake",
+          "Python",
+          "Alteryx",
+          "Salesforce data",
+          "Excel & VBA"
+        ]
+      },
+      {
+        "icon": "chart",
+        "title": "Visualisation",
+        "items": [
+          "Power BI",
+          "Tableau",
+          "KPI dashboards",
+          "Leadership status packs"
+        ]
+      },
+      {
+        "icon": "layers",
+        "title": "Methods",
+        "items": [
+          "KPI frameworks",
+          "Operational definitions",
+          "Data-quality checks",
+          "Root-cause analysis",
+          "Cost-benefit modelling",
+          "Process mapping"
+        ]
+      },
+      {
+        "icon": "cpu",
+        "title": "AI & building",
+        "items": [
+          "NLP",
+          "Computer vision",
+          "Multi-agent systems",
+          "TensorFlow",
+          "Three.js"
+        ]
+      }
+    ],
+    "sphere": [
+      "Python",
+      "SQL",
+      "Snowflake",
+      "SAP",
+      "Power BI",
+      "Tableau",
+      "Alteryx",
+      "Salesforce",
+      "Excel / VBA",
+      "NLP",
+      "Computer Vision",
+      "TensorFlow",
+      "KPI Design",
+      "Governance",
+      "Root-Cause Analysis",
+      "Process Mapping",
+      "Decision Trees",
+      "APIs",
+      "AI Agents",
+      "Claude Code",
+      "CARLA",
+      "Unreal Engine",
+      "Three.js",
+      "Data Quality"
+    ]
+  },
+  "education": [
+    {
+      "degree": "PGDM",
+      "school": "Goa Institute of Management",
+      "period": "2024 to 2026",
+      "note": "Business Consulting & Entrepreneurship"
+    },
+    {
+      "degree": "B.E. Computer Science & Engineering",
+      "school": "RV College of Engineering (VTU)",
+      "period": "2016 to 2020",
+      "note": "WIRIN AV simulator and Polygon-RNN research"
+    }
+  ],
+  "leadership": [
+    {
+      "title": "Senior Placement Coordinator, GIM",
+      "text": "Ran the placement process for 600+ students with 50+ firms (2025)."
+    },
+    {
+      "title": "Captain, RVCE Handball",
+      "text": "3rd at the National Handball Championship (2017) and 3rd at VTU (2018)."
+    },
+    {
+      "title": "Vice-Captain, RVCE Football",
+      "text": "State-level winners."
+    }
+  ],
+  "contact": {
+    "tagline": "Let's solve interesting problems together. Why should AI have all the fun?"
+  }
+}

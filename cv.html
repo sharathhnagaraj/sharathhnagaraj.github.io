@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CV | Sharath H Nagaraj</title>
+  <meta name="description" content="CV of Sharath H Nagaraj: process excellence, data and AI.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2305030f' stroke='%2322D3EE' stroke-width='4'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='24' fill='%23A78BFA' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #12101f; --muted: #555169; --line: #e4e2ee; --accent: #4f46e5; --accent2: #0891b2; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; color: var(--ink); background: #eceaf4; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+    .bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 24px; background: #05030f; color: #fff; }
+    .bar a { color: #c7d2fe; text-decoration: none; font-size: .9rem; }
+    .bar button { cursor: pointer; border: 0; border-radius: 999px; padding: 10px 20px; font: 600 .9rem 'Inter', sans-serif; color: #fff; background: linear-gradient(120deg, #6366f1, #8b5cf6, #22d3ee); }
+    .page { width: min(210mm, 100%); margin: 28px auto; padding: 16mm 15mm; background: #fff; box-shadow: 0 30px 80px -30px rgba(20, 16, 60, .35); }
+    header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-end; padding-bottom: 12px; border-bottom: 2px solid var(--ink); }
+    h1 { font-family: 'Space Grotesk', sans-serif; font-size: 30px; letter-spacing: -.02em; line-height: 1; }
+    .roles { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--accent); }
+    .contact { text-align: right; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+    .contact a { color: inherit; text-decoration: none; }
+    .summary { margin: 12px 0 4px; font-size: 12px; color: #2b2840; }
+    h2 { margin: 16px 0 8px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent2); display: flex; align-items: center; gap: 10px; }
+    h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+    .job { margin-bottom: 11px; break-inside: avoid; }
+    .job-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .job-title { font-size: 13px; font-weight: 700; }
+    .job-title span { font-weight: 500; color: var(--muted); }
+    .job-date { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    ul { margin: 4px 0 0 16px; }
+    li { font-size: 11.5px; margin: 2px 0; color: #2b2840; }
+    .proj { margin-bottom: 7px; font-size: 11.5px; break-inside: avoid; }
+    .proj b { font-size: 12px; }
+    .proj .k { color: var(--muted); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
+    .skills p { font-size: 11.5px; margin: 2px 0; }
+    .skills b { font-weight: 600; }
+    .foot { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
+    .foot a { color: var(--accent); text-decoration: none; }
+    @page { size: A4; margin: 0; }
+    @media print {
+      body { background: #fff; }
+      .bar { display: none; }
+      .page { margin: 0; box-shadow: none; width: 210mm; }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 22px 18px; margin: 0; }
+      header { flex-direction: column; align-items: flex-start; }
+      .contact { text-align: left; }
+      .two { grid-template-columns: 1fr; }
+      .job-top { flex-direction: column; gap: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a href="./" data-track="cv_back_to_site">← Back to the 3D site</a>
+    <button type="button" id="printBtn" data-track="cv_downloaded">Download PDF</button>
+  </div>
+  <main class="page" id="cv"><p>Loading…</p></main>
+
+  <script src="analytics.js"></script>
+  <script>
+  (async () => {
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const A = window.SiteAnalytics;
+    let d;
+    try {
+      d = await (await fetch('content.json', { cache: 'no-cache' })).json();
+    } catch (e) {
+      document.getElementById('cv').innerHTML = '<p>Could not load the CV. Please open it from the site.</p>';
+      return;
+    }
+    if (A) A.init(d.analytics);
+    const p = d.person;
+    const site = (d.meta.siteUrl || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+    document.getElementById('cv').innerHTML = `
+      <header>
+        <div><h1>${esc(p.name)}</h1><div class="roles">${p.roles.map(esc).join(' · ')}</div></div>
+        <div class="contact">
+          ${esc(p.location)}<br>
+          <a href="mailto:${esc(p.email)}">${esc(p.email)}</a><br>
+          <a href="${esc(p.linkedin)}">LinkedIn</a> · <a href="${esc(d.meta.siteUrl)}">${esc(site)}</a>
+        </div>
+      </header>
+      <p class="summary">${esc(p.summary)}</p>
+
+      <h2>Experience</h2>
+      ${d.experience.map((x) => `
+        <div class="job">
+          <div class="job-top"><div class="job-title">${esc(x.company)} <span>· ${esc(x.role)}</span></div><div class="job-date">${esc(x.period)} · ${esc(x.location)}</div></div>
+          <ul>${x.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
+        </div>`).join('')}
+
+      <h2>Selected projects</h2>
+      ${d.projects.map((pr) => `<div class="proj"><b>${esc(pr.title)}</b> <span class="k">(${esc(pr.kicker)})</span>: ${esc(pr.result)}</div>`).join('')}
+
+      <div class="two">
+        <div>
+          <h2>Education</h2>
+          ${d.education.map((e) => `<div class="job"><div class="job-top"><div class="job-title">${esc(e.degree)}</div><div class="job-date">${esc(e.period)}</div></div><div style="font-size:11.5px;color:#555169">${esc(e.school)} · ${esc(e.note)}</div></div>`).join('')}
+          <h2>Leadership</h2>
+          <ul style="margin-left:16px">${d.leadership.map((l) => `<li><b>${esc(l.title)}:</b> ${esc(l.text)}</li>`).join('')}</ul>
+        </div>
+        <div class="skills">
+          <h2>Toolkit</h2>
+          ${d.skills.groups.map((g) => `<p><b>${esc(g.title)}:</b> ${g.items.map(esc).join(', ')}</p>`).join('')}
+          <h2>Side builds</h2>
+          ${d.builds.map((b) => `<p><b>${esc(b.name)}</b>: ${esc(b.kind)}</p>`).join('')}
+        </div>
+      </div>
+      <div class="foot"><span>Updated ${esc(d.meta.updated)}</span><span>Interactive version: <a href="${esc(d.meta.siteUrl)}">${esc(site)}</a></span></div>`;
+    document.title = `CV | ${p.name}`;
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+  })();
+  </script>
+</body>
+</html>

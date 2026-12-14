@@ -1,0 +1,1479 @@
+(() => {
+  'use strict';
+
+  const hasGSAP = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
+  const hasTHREE = typeof window.THREE !== 'undefined';
+  if (hasGSAP) gsap.registerPlugin(ScrollTrigger);
+
+  const A = window.SiteAnalytics || { init() {}, track() {}, identify() {}, watchSections() {}, watchScrollDepth() {}, ref: () => null };
+
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isSmall = () => window.innerWidth < 900;
+  const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtDate = (d) => {
+    const dt = new Date(d + 'T00:00:00');
+    return isNaN(dt) ? esc(d) : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
+  /* ---------------- icons ---------------- */
+  const ICONS = {
+    arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+    download: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    external: '<path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+    cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
+    spark: '<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/><path d="M19 17l.7 2.1L22 20l-2.3.9L19 23l-.7-2.1L16 20l2.3-.9z"/>',
+    dollar: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    trend: '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+    users: '<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>',
+    code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+    chart: '<path d="M12 20V10M18 20V4M6 20v-4"/>',
+    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    mail: '<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+    phone: '<path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.84.36 1.65.7 2.42a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.77.34 1.58.57 2.42.7A2 2 0 0122 16.92z"/>',
+    linkedin: '<path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
+    bolt: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+    cap: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/>',
+    send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>',
+  };
+  const icon = (n, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+  /* =========================================================
+     RENDER — every section comes from content.json
+     ========================================================= */
+  const NAV = [
+    ['hero', 'Home'], ['experience', 'Experience'], ['impact', 'Impact'], ['projects', 'Work'],
+    ['builds', 'Builds'], ['method', 'Method'], ['skills', 'Skills'], ['contact', 'Contact'],
+  ];
+
+  const header = (label, title) => `
+    <div class="section-header">
+      <span class="section-label">${esc(label)}</span>
+      <h2 class="section-title">${esc(title)}</h2>
+      <div class="section-line"></div>
+    </div>`;
+
+  const tags = (list) => `<div class="tech-tags">${(list || []).map((t) => `<span class="tech-tag">${esc(t)}</span>`).join('')}</div>`;
+
+  function welcomeName() {
+    const p = new URLSearchParams(location.search);
+    const hi = (p.get('hi') || '').replace(/[^A-Za-z0-9 &.-]/g, '').trim().slice(0, 30);
+    return hi && A.ref() ? hi : '';
+  }
+
+  function renderHero(d) {
+    const p = d.person;
+    const hi = welcomeName();
+    const stats = (d.heroStats || []).map((s, i) => `
+      ${i ? '<div class="stat-divider"></div>' : ''}
+      <div class="hero-stat">
+        <span class="stat-prefix">${esc(s.prefix)}</span><span class="stat-number" data-target="${Number(s.value) || 0}">0</span><span class="stat-suffix">${esc(s.suffix)}</span>
+        <span class="stat-label">${esc(s.label)}</span>
+      </div>`).join('');
+    return `
+    <section id="hero" class="section hero-section" data-scene="hero" data-name="Home">
+      <div class="hero-content">
+        ${hi ? `<div class="welcome-pill">${icon('spark', 14)}<span>Hi ${esc(hi)} team, thanks for opening my CV.</span></div>` : ''}
+        <div class="hero-greeting"><span class="greeting-line"></span><span class="greeting-text">Hello, I'm</span></div>
+        <h1 class="hero-name" aria-label="${esc(p.name)}">
+          <span class="name-line"><span class="char-wrap">${esc(p.firstLine)}</span></span>
+          <span class="name-line"><span class="char-wrap">${esc(p.secondLine)}</span></span>
+        </h1>
+        <div class="hero-titles">${p.roles.map((r, i) => `${i ? '<span class="hero-divider">/</span>' : ''}<span class="hero-title-text">${esc(r)}</span>`).join('')}</div>
+        <p class="hero-tagline">${esc(p.tagline)}</p>
+        <div class="hero-stats">${stats}</div>
+        <div class="hero-cta">
+          <a href="#projects" class="btn btn-primary" data-track="cta_clicked" data-track-label="see_work"><span>See my work</span>${icon('arrow')}</a>
+          <a href="cv.html" class="btn btn-outline" data-track="cv_opened" data-track-from="hero">${icon('download', 18)}<span>Get my CV</span></a>
+        </div>
+      </div>
+      <div class="scroll-indicator"><div class="mouse"><div class="mouse-wheel"></div></div><span>Scroll to explore</span></div>
+      <div class="hero-hint"><span class="hint-dot"></span>Move your cursor · Click to scatter</div>
+    </section>`;
+  }
+
+  function renderMarquee(d) {
+    const words = d.marquee || [];
+    const row = words.map((w, i) => `<span class="${i % 2 ? 'outline' : 'fill'}">${esc(w)}</span><span class="star">✦</span>`).join('');
+    return `<div class="marquee" aria-hidden="true"><div class="marquee-inner"><div class="marquee-track"><div class="marquee-item">${row}</div><div class="marquee-item">${row}</div></div></div></div>`;
+  }
+
+  function renderNow(d) {
+    return `
+    <section id="now" class="section now-section" data-scene="now" data-name="Now">
+      <div class="container">
+        <div class="now-head"><span class="now-pulse"></span><span class="now-label">Right now</span><span class="now-date">Updated ${fmtDate(d.meta.updated)}</span></div>
+        <div class="now-grid">
+          ${d.now.items.map((it) => `
+            <div class="now-card glass-card">
+              <div class="now-icon">${icon(it.icon, 22)}</div>
+              <h3>${esc(it.title)}</h3>
+              <p>${esc(it.text)}</p>
+            </div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderExperience(d) {
+    return `
+    <section id="experience" class="section" data-scene="experience" data-name="Experience">
+      <div class="container">
+        ${header('Career journey', 'Where I have worked')}
+        <div class="timeline">
+          <div class="timeline-line"></div>
+          ${d.experience.map((x, i) => `
+          <div class="timeline-item ${i % 2 ? 'left' : 'right'}">
+            <div class="timeline-marker"><div class="marker-inner"></div></div>
+            <div class="timeline-content glass-card" data-card="${esc(x.company)}">
+              <div class="timeline-header">
+                <div><h3>${esc(x.company)}</h3><span class="timeline-role">${esc(x.role)}</span></div>
+                <div class="timeline-meta"><span class="timeline-date">${esc(x.period)}</span><span class="timeline-location">${icon('pin', 13)}${esc(x.location)}</span></div>
+              </div>
+              <p>${esc(x.summary)}</p>
+              <ul class="achievements-list">${x.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
+              ${tags(x.tags)}
+            </div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderImpact(d) {
+    return `
+    <section id="impact" class="section" data-scene="impact" data-name="Impact">
+      <div class="container">
+        ${header('Impact', 'Why me')}
+        <div class="impact-grid">
+          ${d.impact.map((m) => `
+          <div class="impact-card glass-card depth-card" data-card="${esc(m.title)}">
+            <div class="impact-glow"></div>
+            <div class="impact-icon">${icon(m.icon, 36)}</div>
+            <div class="impact-value"><span class="impact-prefix">${esc(m.prefix)}</span><span class="impact-number" data-target="${Number(m.value) || 0}">0</span><span class="impact-suffix">${esc(m.suffix)}</span></div>
+            <h3>${esc(m.title)}</h3>
+            <p>${esc(m.text)}</p>
+            <span class="impact-note${/project/i.test(m.note) ? ' is-projected' : ''}">${esc(m.note)}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderProjects(d) {
+    return `
+    <section id="projects" class="section" data-scene="projects" data-name="Work">
+      <div class="container">
+        ${header('Selected work', 'Problems I have solved')}
+        <div class="projects-grid">
+          ${d.projects.map((p, i) => `
+          <article class="project-card glass-card depth-card" data-card="${esc(p.title)}">
+            <div class="project-number">${String(i + 1).padStart(2, '0')}</div>
+            <div class="project-category-badge">${esc(p.kicker)}</div>
+            <h3>${esc(p.title)}</h3>
+            <dl class="case">
+              <div><dt>Problem</dt><dd>${esc(p.problem)}</dd></div>
+              <div><dt>Approach</dt><dd>${esc(p.approach)}</dd></div>
+              <div class="case-result"><dt>${icon('bolt', 14)} Result</dt><dd>${esc(p.result)}</dd></div>
+            </dl>
+            ${tags(p.tags)}
+          </article>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderBuilds(d) {
+    return `
+    <section id="builds" class="section" data-scene="builds" data-name="Builds">
+      <div class="container">
+        ${header('Side builds', 'Things I build for fun')}
+        <div class="builds-grid">
+          ${d.builds.map((b) => `
+          <article class="build-card glass-card depth-card" data-card="${esc(b.name)}">
+            <span class="build-status"><span class="status-dot"></span>${esc(b.status)}</span>
+            <h3>${esc(b.name)}</h3>
+            <p class="build-kind">${esc(b.kind)}</p>
+            <p class="build-text">${esc(b.text)}</p>
+            ${tags(b.tags)}
+          </article>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderMethod(d) {
+    const m = d.method;
+    return `
+    <section id="method" class="section" data-scene="method" data-name="Method">
+      <div class="container">
+        ${header('How I work', 'My method')}
+        <div class="method-layout">
+          <div class="method-side">
+            <blockquote class="method-quote">“${esc(m.quote)}”</blockquote>
+            <div class="beliefs">${m.beliefs.map((b) => `<span class="belief">${esc(b)}</span>`).join('')}</div>
+          </div>
+          <ol class="steps">
+            ${m.steps.map((s, i) => `
+            <li class="step glass-card">
+              <span class="step-num">${String(i + 1).padStart(2, '0')}</span>
+              <div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>
+            </li>`).join('')}
+          </ol>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderSkills(d) {
+    return `
+    <section id="skills" class="section" data-scene="skills" data-name="Skills">
+      <div class="container">
+        ${header('Toolkit', 'Skills & technologies')}
+        <div class="skills-sphere-wrap" id="sphereWrap">
+          <div class="skills-sphere" id="skillsSphere"></div>
+          <p class="sphere-hint">Drag to spin</p>
+        </div>
+        <div class="skills-grid">
+          ${d.skills.groups.map((g) => `
+          <div class="skill-group glass-card" data-card="${esc(g.title)}">
+            <h3 class="skill-cat-title">${icon(g.icon, 20)}${esc(g.title)}</h3>
+            <div class="chips">${g.items.map((it) => `<span class="chip">${esc(it)}</span>`).join('')}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderEducation(d) {
+    return `
+    <section id="education" class="section" data-scene="education" data-name="Education">
+      <div class="container">
+        ${header('Education & leadership', 'Where I learned')}
+        <div class="edu-layout">
+          <div class="edu-grid">
+            ${d.education.map((e) => `
+            <div class="edu-card glass-card depth-card" data-card="${esc(e.school)}">
+              <div class="edu-icon">${icon('cap', 32)}</div>
+              <span class="edu-badge">${esc(e.period)}</span>
+              <h3>${esc(e.degree)}</h3>
+              <p class="edu-institution">${esc(e.school)}</p>
+              <p class="edu-note">${esc(e.note)}</p>
+            </div>`).join('')}
+          </div>
+          <ul class="leadership">
+            ${d.leadership.map((l) => `
+            <li class="lead-item glass-card">
+              <span class="lead-icon">${icon('trophy', 20)}</span>
+              <div><h3>${esc(l.title)}</h3><p>${esc(l.text)}</p></div>
+            </li>`).join('')}
+          </ul>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderContact(d) {
+    const p = d.person;
+    return `
+    <section id="contact" class="section" data-scene="contact" data-name="Contact">
+      <div class="container">
+        ${header('Get in touch', "Let's connect")}
+        <div class="contact-content">
+          <p class="contact-tagline">${esc(d.contact.tagline)}</p>
+          <div class="contact-cards">
+            <a href="mailto:${esc(p.email)}" class="contact-card glass-card" data-track="contact_clicked" data-track-channel="email" data-card="email">
+              ${icon('mail', 28)}<span class="contact-label">Email</span><span class="contact-value">${esc(p.email)}</span>
+            </a>
+            <a href="${esc(p.linkedin)}" target="_blank" rel="noopener noreferrer" class="contact-card glass-card" data-track="contact_clicked" data-track-channel="linkedin" data-card="linkedin">
+              ${icon('linkedin', 28)}<span class="contact-label">LinkedIn</span><span class="contact-value">${esc(p.name)}</span>
+            </a>
+            <a href="cv.html" class="contact-card glass-card" data-track="cv_opened" data-track-from="contact" data-card="cv">
+              ${icon('download', 28)}<span class="contact-label">CV</span><span class="contact-value">View &amp; download</span>
+            </a>
+          </div>
+
+          <form class="note-card glass-card" id="noteForm" novalidate>
+            <div class="note-head">
+              <h3>Leave a note</h3>
+              <p>Hiring, collaborating or just curious? Tell me who you are and I'll get back to you.</p>
+            </div>
+            <div class="note-grid">
+              <label><span>Name</span><input name="name" autocomplete="name" maxlength="80" required></label>
+              <label><span>Work email</span><input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+              <label><span>Company</span><input name="company" autocomplete="organization" maxlength="80"></label>
+              <label><span>What's it about?</span>
+                <select name="intent"><option>Hiring</option><option>Collaboration</option><option>Just saying hi</option></select>
+              </label>
+              <label class="full"><span>Message</span><textarea name="message" rows="4" maxlength="1500"></textarea></label>
+            </div>
+            <div class="note-actions">
+              <button type="submit" class="btn btn-primary">${icon('send', 18)}<span>Send note</span></button>
+              <p class="note-status" role="status" aria-live="polite"></p>
+            </div>
+            <p class="note-privacy">I'll only use these details to reply to you.</p>
+          </form>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  function renderFooter(d) {
+    return `
+    <div class="container">
+      <span class="footer-logo">SHN<span class="logo-dot"></span></span>
+      <p>© ${new Date().getFullYear()} ${esc(d.person.name)} · Updated ${fmtDate(d.meta.updated)}</p>
+      <p class="footer-privacy">Privacy-friendly analytics show me which parts are useful. No ads, no data selling.</p>
+    </div>`;
+  }
+
+  function render(d) {
+    document.title = d.meta.title || document.title;
+    $('#navLinks').innerHTML = NAV.map(([id, label], i) =>
+      `<a href="#${id}" class="nav-link${i ? '' : ' active'}" data-track="nav_clicked" data-track-target="${id}">${label}</a>`).join('');
+    $('#app').innerHTML = [
+      renderHero(d), renderMarquee(d), renderNow(d), renderExperience(d), renderImpact(d), renderProjects(d),
+      renderBuilds(d), renderMethod(d), renderSkills(d), renderEducation(d), renderContact(d),
+    ].join('');
+    $('#footer').innerHTML = renderFooter(d);
+  }
+
+  /* ---------------- shared input state ---------------- */
+  const mouse = { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0, active: false };
+  window.addEventListener('pointermove', (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.nx = (e.clientX / innerWidth) * 2 - 1;
+    mouse.ny = -((e.clientY / innerHeight) * 2 - 1);
+    mouse.active = true;
+  }, { passive: true });
+  window.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') mouse.active = false; });
+  document.documentElement.addEventListener('mouseleave', () => { mouse.active = false; });
+
+  const scroll = { y: window.scrollY, vel: 0, smoothVel: 0, progress: 0 };
+
+  /* ---------------- single animation loop ---------------- */
+  const tickers = [];
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+    const sy = window.scrollY;
+    scroll.vel = dt > 0 ? (sy - scroll.y) / dt : 0;
+    scroll.y = sy;
+    scroll.smoothVel = lerp(scroll.smoothVel, scroll.vel, 0.12);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    scroll.progress = max > 0 ? sy / max : 0;
+    for (const fn of tickers) fn(dt, now / 1000);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- text splitting ---------------- */
+  function splitChars(el) {
+    const text = el.textContent.trim();
+    el.textContent = '';
+    el.classList.add('split');
+    const chars = [];
+    text.split(' ').forEach((w, wi, arr) => {
+      const word = document.createElement('span');
+      word.className = 'word';
+      word.setAttribute('aria-hidden', 'true');
+      for (const c of w) {
+        const s = document.createElement('span');
+        s.className = 'char';
+        s.textContent = c;
+        word.appendChild(s);
+        chars.push(s);
+      }
+      el.appendChild(word);
+      if (wi < arr.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+    return chars;
+  }
+
+  /* =========================================================
+     3D SCENE — morphing particle object + stars + floating geometry
+     ========================================================= */
+  function createScene() {
+    const canvas = $('#three-canvas');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (err) {
+      canvas.remove();
+      return null;
+    }
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+    camera.position.set(0, 0, 9);
+
+    const COUNT = isSmall() ? 5500 : 11000;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
+
+    /* ----- shape generators (each returns COUNT xyz targets) ----- */
+    function makeSphere(r) {
+      const a = new Float32Array(COUNT * 3);
+      for (let i = 0; i < COUNT; i++) {
+        const y = 1 - (i / (COUNT - 1)) * 2;
+        const rad = Math.sqrt(1 - y * y);
+        const th = GOLDEN * i;
+        const rr = i % 8 === 0 ? r * Math.cbrt(Math.random()) * 0.9 : r * (1 + gauss() * 0.02);
+        a[i * 3] = Math.cos(th) * rad * rr;
+        a[i * 3 + 1] = y * rr;
+        a[i * 3 + 2] = Math.sin(th) * rad * rr;
+      }
+      return a;
+    }
+
+    function makeHelix() {
+      const a = new Float32Array(COUNT * 3);
+      const H = 6.6, R = 1.3, turns = 2.4, rungs = 30;
+      for (let i = 0; i < COUNT; i++) {
+        let x, y, z;
+        const k = Math.random();
+        if (k < 0.72) {
+          const t = Math.random();
+          const ang = t * turns * Math.PI * 2 + (k < 0.36 ? 0 : Math.PI);
+          x = Math.cos(ang) * R + gauss() * 0.08;
+          z = Math.sin(ang) * R + gauss() * 0.08;
+          y = (t - 0.5) * H + gauss() * 0.08;
+        } else {
+          const t = (Math.floor(Math.random() * rungs) + 0.5) / rungs;
+          const ang = t * turns * Math.PI * 2;
+          const u = Math.random() * 2 - 1;
+          x = Math.cos(ang) * R * u;
+          z = Math.sin(ang) * R * u;
+          y = (t - 0.5) * H + gauss() * 0.03;
+        }
+        a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
+      }
+      return a;
+    }
+
+    function makeKnot() {
+      const a = new Float32Array(COUNT * 3);
+      const p = 2, q = 3, R = 1.75, r = 0.75, tube = 0.3;
+      for (let i = 0; i < COUNT; i++) {
+        const t = Math.random() * Math.PI * 2;
+        const cr = R + r * Math.cos(q * t);
+        const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+        const rr = tube * (0.75 + Math.random() * 0.25);
+        a[i * 3] = cr * Math.cos(p * t) + s * Math.cos(th) * rr;
+        a[i * 3 + 1] = cr * Math.sin(p * t) + u * rr;
+        a[i * 3 + 2] = r * Math.sin(q * t) * 1.3 + s * Math.sin(th) * rr;
+      }
+      return a;
+    }
+
+    function makeTorus() {
+      const a = new Float32Array(COUNT * 3);
+      const R = 2.1, r = 0.7;
+      for (let i = 0; i < COUNT; i++) {
+        const u = Math.random() * Math.PI * 2, v = Math.random() * Math.PI * 2;
+        const rr = r * (1 + gauss() * 0.04);
+        a[i * 3] = (R + rr * Math.cos(v)) * Math.cos(u);
+        a[i * 3 + 1] = rr * Math.sin(v);
+        a[i * 3 + 2] = (R + rr * Math.cos(v)) * Math.sin(u);
+      }
+      return a;
+    }
+
+    function makeLattice() {
+      const a = new Float32Array(COUNT * 3);
+      const n = 5, size = 3.6, step = size / (n - 1), h = size / 2;
+      for (let i = 0; i < COUNT; i++) {
+        const g1 = Math.floor(Math.random() * n) * step - h;
+        const g2 = Math.floor(Math.random() * n) * step - h;
+        let x, y, z;
+        if (Math.random() < 0.2) {
+          const g3 = Math.floor(Math.random() * n) * step - h;
+          x = g1 + gauss() * 0.05; y = g2 + gauss() * 0.05; z = g3 + gauss() * 0.05;
+        } else {
+          const t = Math.random() * size - h, axis = Math.floor(Math.random() * 3);
+          if (axis === 0) { x = t; y = g1; z = g2; } else if (axis === 1) { x = g1; y = t; z = g2; } else { x = g1; y = g2; z = t; }
+        }
+        a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z;
+      }
+      return a;
+    }
+
+    function makeWave() {
+      const a = new Float32Array(COUNT * 3);
+      const cols = Math.round(Math.sqrt(COUNT * 1.7));
+      const rows = Math.ceil(COUNT / cols);
+      for (let i = 0; i < COUNT; i++) {
+        const c = i % cols, r = Math.floor(i / cols);
+        a[i * 3] = (c / (cols - 1) - 0.5) * 11;
+        a[i * 3 + 1] = 0;
+        a[i * 3 + 2] = (r / (rows - 1) - 0.5) * 6.5;
+      }
+      return a;
+    }
+
+    function makeBars() {
+      const a = new Float32Array(COUNT * 3);
+      const g = 5, w = 0.5, gap = 0.92, base = -1.9;
+      const bars = [];
+      for (let i = 0; i < g; i++) {
+        for (let j = 0; j < g; j++) {
+          const h = 0.5 + ((i + j) / (2 * (g - 1))) * 3.2 + Math.sin(i * 1.7 + j * 2.3) * 0.35;
+          bars.push({ x: (i - (g - 1) / 2) * gap - w / 2, z: (j - (g - 1) / 2) * gap - w / 2, h: Math.max(0.35, h) });
+        }
+      }
+      const weights = bars.map((b) => 4 * w * b.h + w * w);
+      const total = weights.reduce((s, v) => s + v, 0);
+      for (let n = 0; n < COUNT; n++) {
+        let pick = Math.random() * total, b = bars[bars.length - 1];
+        for (let k = 0; k < bars.length; k++) { pick -= weights[k]; if (pick <= 0) { b = bars[k]; break; } }
+        let x, y, z;
+        if (Math.random() < 0.35) {
+          const e = Math.floor(Math.random() * 8), t = Math.random();
+          if (e < 4) { x = b.x + (e & 1) * w; z = b.z + ((e >> 1) & 1) * w; y = t * b.h; }
+          else {
+            y = b.h;
+            const s = e - 4;
+            if (s < 2) { x = b.x + t * w; z = b.z + s * w; } else { x = b.x + (s - 2) * w; z = b.z + t * w; }
+          }
+        } else {
+          const side = Math.random() * (4 * b.h + w);
+          if (side < 4 * b.h) {
+            const f = Math.floor(side / b.h), t = Math.random();
+            y = Math.random() * b.h;
+            if (f === 0) { x = b.x + t * w; z = b.z; }
+            else if (f === 1) { x = b.x + t * w; z = b.z + w; }
+            else if (f === 2) { x = b.x; z = b.z + t * w; }
+            else { x = b.x + w; z = b.z + t * w; }
+          } else { x = b.x + Math.random() * w; z = b.z + Math.random() * w; y = b.h; }
+        }
+        a[n * 3] = x; a[n * 3 + 1] = y + base; a[n * 3 + 2] = z;
+      }
+      return a;
+    }
+
+    function makeGalaxy() {
+      const a = new Float32Array(COUNT * 3);
+      const branches = 4, radius = 4.3, spin = 1.15;
+      const sgn = () => (Math.random() < 0.5 ? 1 : -1);
+      for (let i = 0; i < COUNT; i++) {
+        if (i % 12 === 0) {
+          a[i * 3] = gauss() * 0.6; a[i * 3 + 1] = gauss() * 0.35; a[i * 3 + 2] = gauss() * 0.6;
+          continue;
+        }
+        const r = Math.pow(Math.random(), 1.3) * radius + 0.2;
+        const ang = ((i % branches) / branches) * Math.PI * 2 + r * spin;
+        const spread = r * 0.25;
+        a[i * 3] = Math.cos(ang) * r + Math.pow(Math.random(), 2.4) * sgn() * spread;
+        a[i * 3 + 1] = Math.pow(Math.random(), 2.4) * sgn() * 0.35;
+        a[i * 3 + 2] = Math.sin(ang) * r + Math.pow(Math.random(), 2.4) * sgn() * spread;
+      }
+      return a;
+    }
+
+    const shapes = {
+      sphere: makeSphere(2.3),
+      helix: makeHelix(),
+      knot: makeKnot(),
+      torus: makeTorus(),
+      lattice: makeLattice(),
+      wave: makeWave(),
+      bars: makeBars(),
+      galaxy: makeGalaxy(),
+    };
+
+    /* ----- particle system ----- */
+    const positions = new Float32Array(COUNT * 3);
+    const aRandom = new Float32Array(COUNT);
+    const aScale = new Float32Array(COUNT);
+    const speeds = new Float32Array(COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u), r = rnd(8, 22);
+      positions[i * 3] = s * Math.cos(th) * r;
+      positions[i * 3 + 1] = u * r;
+      positions[i * 3 + 2] = s * Math.sin(th) * r - 6;
+      aRandom[i] = Math.random();
+      aScale[i] = 0.6 + Math.pow(Math.random(), 4) * 2.2;
+      speeds[i] = rnd(0.018, 0.06);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('aRandom', new THREE.BufferAttribute(aRandom, 1));
+    geometry.setAttribute('aScale', new THREE.BufferAttribute(aScale, 1));
+
+    const uniforms = {
+      uTime: { value: 0 },
+      uSize: { value: 26 * DPR },
+      uMouse: { value: new THREE.Vector2(0, 0) },
+      uAspect: { value: innerWidth / innerHeight },
+      uMouseStrength: { value: 0 },
+      uExplode: { value: 0 },
+      uOpacity: { value: 1 },
+      uRadial: { value: 0 },
+      uColorA: { value: new THREE.Color('#6366F1') },
+      uColorB: { value: new THREE.Color('#22D3EE') },
+      uColorC: { value: new THREE.Color('#EC4899') },
+    };
+
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: /* glsl */`
+        uniform float uTime;
+        uniform float uSize;
+        uniform vec2 uMouse;
+        uniform float uAspect;
+        uniform float uMouseStrength;
+        uniform float uExplode;
+        uniform float uRadial;
+        uniform vec3 uColorA;
+        uniform vec3 uColorB;
+        uniform vec3 uColorC;
+        attribute float aRandom;
+        attribute float aScale;
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        void main() {
+          vec3 p = position;
+          vec3 dir = normalize(p + vec3(0.0001));
+          p += dir * sin(uTime * 1.4 + aRandom * 6.2831 + p.y * 1.3) * 0.05;
+          p += dir * uExplode * (1.2 + aRandom * 4.5);
+
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          vec4 clip = projectionMatrix * mv;
+          vec2 ndc = clip.xy / clip.w;
+          vec2 d = ndc - uMouse;
+          d.x *= uAspect;
+          float force = (1.0 - smoothstep(0.0, 0.42, length(d))) * uMouseStrength;
+          mv.xy += normalize(d + vec2(0.00001)) * force * 1.1;
+          gl_Position = projectionMatrix * mv;
+
+          float depth = -mv.z;
+          gl_PointSize = uSize * aScale * (1.0 + force * 1.8) / depth;
+
+          float t = mix(smoothstep(-2.6, 2.6, position.y), smoothstep(0.0, 4.6, length(position.xz)), uRadial);
+          vec3 col = mix(uColorA, uColorB, t);
+          col = mix(col, uColorC, step(0.9, aRandom) * 0.9);
+          col += vec3(force * 0.7);
+          vColor = col;
+          vAlpha = smoothstep(18.0, 5.0, depth) * (0.5 + 0.5 * aRandom);
+        }
+      `,
+      fragmentShader: /* glsl */`
+        uniform float uOpacity;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float a = pow(1.0 - d * 2.0, 1.8);
+          gl_FragColor = vec4(vColor * (0.7 + a), a * vAlpha * uOpacity);
+        }
+      `,
+    });
+
+    const points = new THREE.Points(geometry, material);
+    points.frustumCulled = false;
+
+    const group = new THREE.Group();
+    const spinner = new THREE.Group();
+    spinner.add(points);
+    group.add(spinner);
+    scene.add(group);
+
+    function glowTexture(inner, outer) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grd.addColorStop(0, inner);
+      grd.addColorStop(0.35, outer);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grd;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    const dotTex = glowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.35)');
+
+    /* ----- halo: wireframe core, glow, orbit rings ----- */
+    const halo = new THREE.Group();
+    group.add(halo);
+    const add = THREE.AdditiveBlending;
+    const coreMat = new THREE.LineBasicMaterial({ color: 0x818CF8, transparent: true, opacity: 0.5, blending: add, depthWrite: false });
+    const core = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.05, 1)), coreMat);
+    halo.add(core);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(165,180,252,0.9)', 'rgba(99,102,241,0.35)'), blending: add, transparent: true, depthWrite: false }));
+    glow.scale.set(4.2, 4.2, 1);
+    halo.add(glow);
+
+    const ringParts = [];
+    function makeRing(radius, color, opacity, rot) {
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: add, depthWrite: false });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.008, 6, 240), mat);
+      ring.rotation.set(rot[0], rot[1], rot[2]);
+      const satMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, blending: add, depthWrite: false });
+      const sat = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 16), satMat);
+      sat.position.set(radius, 0, 0);
+      const satGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color, blending: add, transparent: true, depthWrite: false }));
+      satGlow.scale.set(0.6, 0.6, 1);
+      sat.add(satGlow);
+      ring.add(sat);
+      halo.add(ring);
+      ringParts.push({ mat, base: opacity }, { mat: satMat, base: 1 }, { mat: satGlow.material, base: 1 });
+      return ring;
+    }
+    const ring1 = makeRing(3.1, 0x818CF8, 0.55, [1.25, 0.25, 0]);
+    const ring2 = makeRing(3.55, 0x22D3EE, 0.4, [1.9, -0.45, 0.3]);
+    const haloState = { v: 0 };
+
+    /* ----- starfield ----- */
+    const STARS = isSmall() ? 1200 : 2600;
+    const sPos = new Float32Array(STARS * 3), sRand = new Float32Array(STARS);
+    for (let i = 0; i < STARS; i++) {
+      const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u), r = rnd(20, 60);
+      sPos[i * 3] = s * Math.cos(th) * r;
+      sPos[i * 3 + 1] = u * r;
+      sPos[i * 3 + 2] = s * Math.sin(th) * r;
+      sRand[i] = Math.random();
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+    starGeo.setAttribute('aRandom', new THREE.BufferAttribute(sRand, 1));
+    const starUniforms = { uTime: { value: 0 }, uSize: { value: 70 * DPR } };
+    const stars = new THREE.Points(starGeo, new THREE.ShaderMaterial({
+      uniforms: starUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: add,
+      vertexShader: `
+        uniform float uTime; uniform float uSize; attribute float aRandom; varying float vA;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float tw = 0.55 + 0.45 * sin(uTime * (0.6 + aRandom * 2.0) + aRandom * 40.0);
+          gl_PointSize = uSize * (0.3 + aRandom * 0.9) / -mv.z;
+          vA = tw * (0.3 + aRandom * 0.7);
+        }`,
+      fragmentShader: `
+        varying float vA;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          gl_FragColor = vec4(0.78, 0.82, 1.0, pow(1.0 - d * 2.0, 2.0) * vA);
+        }`,
+    }));
+    scene.add(stars);
+
+    /* ----- floating wireframe geometry (parallax with scroll) ----- */
+    const floaterGroup = new THREE.Group();
+    scene.add(floaterGroup);
+    const polyGeos = [
+      new THREE.IcosahedronGeometry(0.7, 0),
+      new THREE.OctahedronGeometry(0.65, 0),
+      new THREE.TetrahedronGeometry(0.75, 0),
+      new THREE.DodecahedronGeometry(0.6, 0),
+      new THREE.BoxGeometry(0.85, 0.85, 0.85),
+      new THREE.IcosahedronGeometry(0.55, 1),
+    ];
+    const polyEdges = polyGeos.map((g) => new THREE.EdgesGeometry(g));
+    const palette = [0x818CF8, 0x22D3EE, 0xA78BFA, 0xEC4899, 0x34D399];
+    const floaters = [];
+    for (let i = 0; i < 18; i++) {
+      const color = palette[i % palette.length];
+      const obj = new THREE.Group();
+      obj.add(new THREE.LineSegments(polyEdges[i % polyEdges.length], new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55, blending: add, depthWrite: false })));
+      obj.add(new THREE.Points(polyGeos[i % polyGeos.length], new THREE.PointsMaterial({ color, size: 0.16, map: dotTex, transparent: true, blending: add, depthWrite: false })));
+      obj.userData = { rx: rnd(-0.5, 0.5), ry: rnd(-0.6, 0.6), side: i % 2 ? 1 : -1, xr: Math.random(), z: rnd(-6, -1.5), phase: Math.random() * 6.28, baseY: 0 };
+      obj.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+      floaterGroup.add(obj);
+      floaters.push(obj);
+    }
+
+    let worldPerPx = 0.01;
+    function layoutFloaters() {
+      const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+      worldPerPx = (halfH * 2) / innerHeight;
+      const halfW = halfH * camera.aspect;
+      const span = document.documentElement.scrollHeight * worldPerPx * 0.55 + 4;
+      floaters.forEach((f, i) => {
+        const d = f.userData;
+        f.position.set(d.side * halfW * (0.62 + d.xr * 0.3), 2.5 - (i / (floaters.length - 1)) * span, d.z);
+        d.baseY = f.position.y;
+      });
+    }
+    layoutFloaters();
+
+    /* ----- per-section scene settings ----- */
+    const SCENES = {
+      hero:       { shape: 'sphere',  x: 2.9,  y: 0,    s: 1,    rotX: 0.15, op: 1,    radial: 0, halo: 1, spin: 1,   colors: ['#6366F1', '#22D3EE', '#EC4899'] },
+      now:        { shape: 'sphere',  x: 0,    y: 0,    s: 0.85, rotX: 0.15, op: 0.5,  radial: 0, halo: 1, spin: 1,   colors: ['#818CF8', '#22D3EE', '#F472B6'] },
+      experience: { shape: 'helix',   x: 3.4,  y: 0,    s: 0.95, rotX: 0.1,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#8B5CF6', '#22D3EE', '#F472B6'] },
+      impact:     { shape: 'bars',    x: 0,    y: -0.2, s: 0.95, rotX: 0.35, op: 0.6,  radial: 0, halo: 0, spin: 0.7, colors: ['#10B981', '#22D3EE', '#FBBF24'] },
+      projects:   { shape: 'wave',    x: 0,    y: -1.4, s: 1,    rotX: 0.55, op: 0.6,  radial: 0, halo: 0, spin: 0.3, colors: ['#6366F1', '#EC4899', '#22D3EE'] },
+      builds:     { shape: 'knot',    x: -3.4, y: 0,    s: 0.9,  rotX: 0.3,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#818CF8', '#FBBF24'] },
+      method:     { shape: 'lattice', x: 3.3,  y: 0,    s: 0.95, rotX: 0.45, op: 0.7,  radial: 0, halo: 0, spin: 0.6, colors: ['#A78BFA', '#22D3EE', '#F472B6'] },
+      skills:     { shape: 'galaxy',  x: 0,    y: 0,    s: 1.1,  rotX: 0.9,  op: 0.7,  radial: 1, halo: 0, spin: 1,   colors: ['#F0ABFC', '#6366F1', '#22D3EE'] },
+      education:  { shape: 'torus',   x: -3.2, y: 0,    s: 0.9,  rotX: 1.1,  op: 0.7,  radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#6366F1', '#FBBF24'] },
+      contact:    { shape: 'sphere',  x: 0,    y: 0.2,  s: 1.15, rotX: 0.15, op: 0.55, radial: 0, halo: 1, spin: 1,   colors: ['#6366F1', '#22D3EE', '#EC4899'] },
+    };
+
+    let currentId = null;
+    let target = null;
+    let waveDyn = false;
+    let baseRotX = 0.15;
+    let spinMul = 1;
+    let spinBurst = 0;
+
+    const xFactor = () => (isSmall() ? 0 : clamp((camera.aspect - 1) / 0.6, 0, 1));
+    const opFactor = () => (isSmall() ? 0.4 : 1);
+    const haloFactor = () => (isSmall() ? 0.45 : 1);
+
+    function place(cfg, instant) {
+      const x = cfg.x * xFactor();
+      const s = cfg.s * (isSmall() ? 0.8 : 1);
+      if (!hasGSAP || instant) {
+        group.position.set(x, cfg.y, 0);
+        group.scale.setScalar(s);
+        return;
+      }
+      gsap.to(group.position, { x, y: cfg.y, duration: 2, ease: 'power3.inOut', overwrite: true });
+      gsap.to(group.scale, { x: s, y: s, z: s, duration: 2, ease: 'power3.inOut', overwrite: true });
+    }
+
+    function setScene(id) {
+      const cfg = SCENES[id];
+      if (!cfg || currentId === id) return;
+      const first = currentId === null;
+      const prevShape = currentId && SCENES[currentId].shape;
+      currentId = id;
+      target = shapes[cfg.shape];
+      waveDyn = cfg.shape === 'wave';
+      baseRotX = cfg.rotX;
+      spinMul = cfg.spin;
+      place(cfg, first);
+
+      if (!hasGSAP) {
+        uniforms.uOpacity.value = cfg.op * opFactor();
+        uniforms.uRadial.value = cfg.radial;
+        haloState.v = cfg.halo * haloFactor();
+        ['uColorA', 'uColorB', 'uColorC'].forEach((k, i) => uniforms[k].value.set(cfg.colors[i]));
+        return;
+      }
+      gsap.to(uniforms.uOpacity, { value: cfg.op * opFactor(), duration: 1.4, ease: 'power2.out' });
+      gsap.to(uniforms.uRadial, { value: cfg.radial, duration: 1.6, ease: 'power2.inOut' });
+      gsap.to(haloState, { v: cfg.halo * haloFactor(), duration: cfg.halo ? 2 : 0.8, delay: cfg.halo && !first ? 0.6 : 0, ease: 'power2.inOut' });
+      if (cfg.halo && prevShape !== 'sphere') gsap.fromTo(halo.scale, { x: 0.4, y: 0.4, z: 0.4 }, { x: 1, y: 1, z: 1, duration: 2.2, ease: 'expo.out' });
+      ['uColorA', 'uColorB', 'uColorC'].forEach((k, i) => {
+        const c = new THREE.Color(cfg.colors[i]);
+        gsap.to(uniforms[k].value, { r: c.r, g: c.g, b: c.b, duration: 1.6, ease: 'power2.inOut' });
+      });
+      if (!first && prevShape !== cfg.shape) {
+        spinBurst = 2.2;
+        gsap.fromTo(uniforms.uExplode, { value: 0 }, { value: 0.35, duration: 0.45, ease: 'sine.out', yoyo: true, repeat: 1 });
+      }
+    }
+
+    function explode() {
+      spinBurst = 3;
+      if (!hasGSAP) return;
+      gsap.killTweensOf(uniforms.uExplode);
+      gsap.timeline()
+        .to(uniforms.uExplode, { value: 1.5, duration: 0.5, ease: 'power3.out' })
+        .to(uniforms.uExplode, { value: 0, duration: 2.6, ease: 'elastic.out(1, 0.3)' });
+    }
+
+    const posAttr = geometry.attributes.position;
+    tickers.push((dt, t) => {
+      uniforms.uTime.value = t;
+      starUniforms.uTime.value = t;
+      uniforms.uMouse.value.x = lerp(uniforms.uMouse.value.x, mouse.nx, 0.2);
+      uniforms.uMouse.value.y = lerp(uniforms.uMouse.value.y, mouse.ny, 0.2);
+      uniforms.uMouseStrength.value = lerp(uniforms.uMouseStrength.value, mouse.active ? 1 : 0, 0.05);
+
+      if (target) {
+        const f = Math.min(dt * 60, 3);
+        for (let i = 0, i3 = 0; i < COUNT; i++, i3 += 3) {
+          const k = Math.min(speeds[i] * f, 1);
+          const tx = target[i3], tz = target[i3 + 2];
+          const ty = waveDyn
+            ? Math.sin(tx * 0.8 + t * 1.1) * 0.55 + Math.cos(tz * 1.1 + t * 0.8) * 0.45 + Math.sin((tx + tz) * 0.5 + t * 0.6) * 0.3
+            : target[i3 + 1];
+          positions[i3] += (tx - positions[i3]) * k;
+          positions[i3 + 1] += (ty - positions[i3 + 1]) * k;
+          positions[i3 + 2] += (tz - positions[i3 + 2]) * k;
+        }
+        posAttr.needsUpdate = true;
+      }
+
+      spinBurst = lerp(spinBurst, 0, 0.03);
+      const velBoost = Math.min(Math.abs(scroll.smoothVel) * 0.0005, 1.5);
+      spinner.rotation.y += dt * (0.14 * spinMul + spinBurst * 0.6 + velBoost);
+      group.rotation.x = lerp(group.rotation.x, baseRotX - mouse.ny * 0.25, 0.04);
+      group.rotation.y = lerp(group.rotation.y, mouse.nx * 0.45, 0.04);
+
+      halo.visible = haloState.v > 0.01;
+      if (halo.visible) {
+        core.rotation.x -= dt * 0.25;
+        core.rotation.y -= dt * 0.35;
+        core.scale.setScalar(1 + Math.sin(t * 2.2) * 0.04);
+        coreMat.opacity = 0.5 * haloState.v;
+        glow.material.opacity = haloState.v * (0.55 + Math.sin(t * 2.2) * 0.15);
+        ring1.rotation.z += dt * 0.35;
+        ring2.rotation.z -= dt * 0.25;
+        for (const p of ringParts) p.mat.opacity = p.base * haloState.v;
+      }
+
+      stars.rotation.y += dt * 0.01;
+      stars.rotation.x = lerp(stars.rotation.x, scroll.progress * 1.6, 0.05);
+
+      floaterGroup.position.y = lerp(floaterGroup.position.y, scroll.y * worldPerPx * 0.55, 0.12);
+      for (const f of floaters) {
+        f.rotation.x += f.userData.rx * dt;
+        f.rotation.y += f.userData.ry * dt;
+        f.position.y = f.userData.baseY + Math.sin(t * 0.8 + f.userData.phase) * 0.25;
+      }
+
+      camera.position.x = lerp(camera.position.x, mouse.nx * 0.5, 0.03);
+      camera.position.y = lerp(camera.position.y, mouse.ny * 0.35, 0.03);
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    });
+
+    function resize() {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      uniforms.uAspect.value = camera.aspect;
+      layoutFloaters();
+      if (currentId) place(SCENES[currentId], true);
+    }
+    window.addEventListener('resize', resize);
+
+    return { setScene, explode, layout: layoutFloaters };
+  }
+
+  /* =========================================================
+     COUNTERS
+     ========================================================= */
+  const fmtNum = (n) => Math.round(n).toLocaleString('en-US');
+  function countUp(el) {
+    const targetVal = parseFloat(el.dataset.target) || 0;
+    if (!hasGSAP || reduceMotion) { el.textContent = fmtNum(targetVal); return; }
+    const o = { v: 0 };
+    gsap.to(o, { v: targetVal, duration: 2.2, ease: 'power3.out', onUpdate: () => { el.textContent = fmtNum(o.v); } });
+  }
+
+  /* =========================================================
+     TEXT + SCROLL ANIMATIONS
+     ========================================================= */
+  function initAnimations() {
+    const nameChars = $$('.hero-name .char-wrap').flatMap((el) => splitChars(el));
+    const titleChars = new Map();
+    $$('.section-title').forEach((el) => titleChars.set(el, splitChars(el)));
+
+    if (!hasGSAP) {
+      return () => {
+        $$('.stat-number, .impact-number').forEach(countUp);
+        $('.hero-name').classList.add('ready');
+      };
+    }
+
+    const heroBits = ['.welcome-pill', '.hero-greeting', '.hero-titles', '.hero-tagline', '.hero-stats', '.hero-cta'].filter((s) => $(s));
+    gsap.set(nameChars, { opacity: 0, yPercent: 120, rotationX: -100, transformPerspective: 700, transformOrigin: '50% 100%' });
+    gsap.set(heroBits, { opacity: 0, y: 40 });
+    gsap.set(['.navbar', '.scroll-indicator', '.hero-hint', '.hud'], { opacity: 0 });
+
+    const reveal = (targets, vars, trigger, start = 'top 85%') => {
+      if (!$$(typeof targets === 'string' ? targets : '').length && typeof targets === 'string') return;
+      gsap.from(targets, Object.assign({ duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: trigger || targets, start } }, vars));
+    };
+
+    $$('.section-header').forEach((h) => {
+      const title = $('.section-title', h);
+      gsap.timeline({ scrollTrigger: { trigger: h, start: 'top 82%' } })
+        .from($('.section-label', h), { opacity: 0, y: 20, duration: 0.8, ease: 'power3.out' })
+        .from(titleChars.get(title) || [], { opacity: 0, yPercent: 110, rotationX: -95, transformPerspective: 600, transformOrigin: '50% 100%', stagger: 0.03, duration: 1.2, ease: 'expo.out' }, '-=0.5')
+        .from($('.section-line', h), { scaleX: 0, duration: 1.2, ease: 'expo.out' }, '-=0.9');
+    });
+
+    gsap.to('.hero-content', { y: -150, opacity: 0, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
+
+    reveal('.now-head', { opacity: 0, y: 30 }, '.now-section');
+    reveal('.now-card', { opacity: 0, y: 80, rotationX: -35, transformPerspective: 1000, stagger: 0.12 }, '.now-grid');
+
+    gsap.from('.timeline-line', { scaleY: 0, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: 0.6 } });
+    $$('.timeline-item').forEach((item) => {
+      const right = item.classList.contains('right') || isSmall();
+      gsap.from($('.timeline-content', item), { opacity: 0, x: right ? 140 : -140, rotationY: right ? -40 : 40, transformPerspective: 1200, duration: 1.5, ease: 'expo.out', scrollTrigger: { trigger: item, start: 'top 85%' } });
+      gsap.from($('.timeline-marker', item), { scale: 0, duration: 1, ease: 'back.out(3)', scrollTrigger: { trigger: item, start: 'top 80%' } });
+    });
+
+    gsap.from('.impact-card', {
+      opacity: 0, rotationY: -80, x: -60, transformPerspective: 1400, transformOrigin: '0% 50%', stagger: 0.15, duration: 1.6, ease: 'expo.out',
+      scrollTrigger: { trigger: '.impact-grid', start: 'top 82%', once: true, onEnter: () => $$('.impact-number').forEach(countUp) },
+    });
+
+    $$('.project-card').forEach((card, i) => {
+      gsap.from(card, { opacity: 0, y: 140, rotationX: -35, rotationY: i % 2 ? -18 : 18, transformPerspective: 1200, duration: 1.6, ease: 'expo.out', delay: (i % 2) * 0.12, scrollTrigger: { trigger: card, start: 'top 90%' } });
+    });
+
+    reveal('.build-card', { opacity: 0, y: 100, rotationY: 30, transformPerspective: 1200, stagger: 0.15 }, '.builds-grid');
+
+    reveal('.method-quote', { opacity: 0, y: 40 }, '.method-layout');
+    reveal('.belief', { opacity: 0, scale: 0.6, stagger: 0.1, ease: 'back.out(2)' }, '.beliefs', 'top 90%');
+    reveal('.step', { opacity: 0, x: 80, rotationY: -25, transformPerspective: 1000, stagger: 0.1 }, '.steps');
+
+    reveal('.skills-sphere-wrap', { opacity: 0, scale: 0.6, duration: 1.6 }, '.skills-sphere-wrap');
+    $$('.skill-group').forEach((g) => {
+      gsap.from(g, { opacity: 0, y: 80, rotationX: -25, transformPerspective: 1000, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: g, start: 'top 90%' } });
+      gsap.from($$('.chip', g), { opacity: 0, y: 14, scale: 0.8, stagger: 0.05, duration: 0.6, ease: 'back.out(2)', scrollTrigger: { trigger: g, start: 'top 85%' } });
+    });
+
+    reveal('.edu-card', { opacity: 0, y: 120, rotationX: -45, transformPerspective: 1200, stagger: 0.18 }, '.edu-grid');
+    reveal('.lead-item', { opacity: 0, x: 60, stagger: 0.12 }, '.leadership');
+
+    reveal('.contact-tagline', { opacity: 0, y: 50 }, '.contact-content');
+    reveal('.contact-card', { opacity: 0, y: 80, rotationX: -50, transformPerspective: 1000, stagger: 0.12 }, '.contact-cards', 'top 90%');
+    reveal('.note-card', { opacity: 0, y: 80, rotationX: -20, transformPerspective: 1200 }, '.note-card', 'top 92%');
+
+    return () => {
+      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+      if ($('.welcome-pill')) tl.to('.welcome-pill', { opacity: 1, y: 0, duration: 1.2 });
+      tl.to('.hero-greeting', { opacity: 1, y: 0, duration: 1.2 }, $('.welcome-pill') ? '-=0.9' : 0)
+        .to(nameChars, {
+          opacity: 1, yPercent: 0, rotationX: 0, duration: 1.6, stagger: 0.045,
+          onComplete: () => { gsap.set(nameChars, { clearProps: 'transform' }); $('.hero-name').classList.add('ready'); },
+        }, '-=0.9')
+        .to('.hero-titles', { opacity: 1, y: 0, duration: 1.2 }, '-=1.1')
+        .to('.hero-tagline', { opacity: 1, y: 0, duration: 1.2 }, '-=1')
+        .to('.hero-stats', { opacity: 1, y: 0, duration: 1.2, onStart: () => $$('.hero-stats .stat-number').forEach(countUp) }, '-=1')
+        .to('.hero-cta', { opacity: 1, y: 0, duration: 1.2 }, '-=1')
+        .to(['.navbar', '.scroll-indicator', '.hero-hint', '.hud'], { opacity: 1, duration: 1.2, stagger: 0.1 }, '-=1');
+    };
+  }
+
+  /* =========================================================
+     SECTION TRACKING (nav highlight, HUD, 3D shape)
+     ========================================================= */
+  function initSectionTracking(scene3d) {
+    const sections = $$('section[data-scene]');
+    const navLinks = $$('.nav-link');
+    const hudNum = $('#hudNum'), hudName = $('#hudName');
+    let active = null;
+
+    function onChange(el) {
+      if (el === active) return;
+      active = el;
+      const idx = sections.indexOf(el);
+      const id = el.id;
+      const navId = NAV.some(([n]) => n === id) ? id : (id === 'now' ? 'hero' : id === 'education' ? 'skills' : id);
+      navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + navId));
+      if (hudNum) hudNum.textContent = String(idx + 1).padStart(2, '0');
+      if (hudName) {
+        hudName.textContent = el.dataset.name;
+        if (hasGSAP) gsap.fromTo(hudName, { yPercent: 80, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: 'expo.out' });
+      }
+      if (scene3d) scene3d.setScene(el.dataset.scene);
+    }
+
+    if (hasGSAP) {
+      const triggers = sections.map((el) => ScrollTrigger.create({
+        trigger: el,
+        start: 'top 55%',
+        end: 'bottom 55%',
+        onToggle: (self) => { if (self.isActive) onChange(el); },
+      }));
+      const current = sections.find((el, i) => triggers[i].isActive);
+      onChange(current || sections[0]);
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => { if (e.isIntersecting) onChange(e.target); });
+      }, { rootMargin: '-45% 0px -45% 0px' });
+      sections.forEach((s) => io.observe(s));
+      onChange(sections[0]);
+    }
+  }
+
+  /* =========================================================
+     NAVIGATION
+     ========================================================= */
+  function initNav() {
+    const navbar = $('.navbar');
+    const toggle = $('#navToggle');
+    const links = $('#navLinks');
+    let open = false;
+    let lastY = window.scrollY;
+
+    const setMenu = (v) => {
+      open = v;
+      toggle.classList.toggle('active', v);
+      links.classList.toggle('open', v);
+      toggle.setAttribute('aria-expanded', String(v));
+    };
+    toggle.addEventListener('click', () => setMenu(!open));
+
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      navbar.classList.toggle('scrolled', y > 40);
+      if (!open) navbar.classList.toggle('nav-hidden', y > lastY && y > 400);
+      lastY = y;
+    }, { passive: true });
+
+    $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+      const href = a.getAttribute('href');
+      const el = href.length > 1 && document.querySelector(href);
+      if (!el) return;
+      e.preventDefault();
+      setMenu(false);
+      const top = href === '#hero' ? 0 : el.getBoundingClientRect().top + window.scrollY - 10;
+      window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }));
+
+    const bar = $('.scroll-progress');
+    tickers.push(() => { bar.style.transform = `scaleX(${scroll.progress.toFixed(4)})`; });
+
+    const mq = $('.marquee-inner');
+    let skew = 0;
+    tickers.push(() => {
+      const tgt = clamp(-scroll.smoothVel * 0.006, -14, 14);
+      skew = lerp(skew, tgt, 0.12);
+      if (mq) mq.style.transform = `skewX(${skew.toFixed(2)}deg)`;
+    });
+  }
+
+  /* =========================================================
+     CURSOR, CARD SPOTLIGHT + 3D TILT, MAGNETIC BUTTONS
+     ========================================================= */
+  function initCursor() {
+    if (!finePointer) return;
+    const dot = $('.cursor'), ring = $('.cursor-follower');
+    document.body.classList.add('has-cursor');
+    let rx = mouse.x, ry = mouse.y;
+    window.addEventListener('pointermove', (e) => {
+      dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+    }, { passive: true });
+    tickers.push(() => {
+      rx = lerp(rx, mouse.x, 0.16);
+      ry = lerp(ry, mouse.y, 0.16);
+      ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+    });
+    const HOVER = 'a, button, .glass-card, .sphere-tag, .tech-tag, .chip, input, select, textarea';
+    document.addEventListener('pointerover', (e) => { if (e.target.closest(HOVER)) ring.classList.add('is-hover'); });
+    document.addEventListener('pointerout', (e) => {
+      const from = e.target.closest(HOVER);
+      const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(HOVER) : null;
+      if (from && !to) ring.classList.remove('is-hover');
+    });
+    window.addEventListener('pointerdown', () => ring.classList.add('is-down'));
+    window.addEventListener('pointerup', () => ring.classList.remove('is-down'));
+    document.documentElement.addEventListener('mouseleave', () => { dot.style.opacity = '0'; ring.style.opacity = '0'; });
+    document.documentElement.addEventListener('mouseenter', () => { dot.style.opacity = ''; ring.style.opacity = ''; });
+  }
+
+  function initCards() {
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest && e.target.closest('.glass-card');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }, { passive: true });
+
+    const explored = new Set();
+    $$('[data-card]').forEach((card) => {
+      card.addEventListener('pointerenter', () => {
+        const name = card.dataset.card;
+        if (explored.has(name)) return;
+        explored.add(name);
+        A.track('card_explored', { card: name, section: (card.closest('section') || {}).id });
+      });
+    });
+
+    if (!finePointer || !hasGSAP) return;
+    $$('.depth-card, .timeline-content, .contact-card, .skill-group, .now-card').forEach((card) => {
+      const max = card.classList.contains('depth-card') ? 14 : 6;
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        gsap.to(card, { rotationY: px * max * 2, rotationX: -py * max * 2, transformPerspective: 1000, duration: 0.6, ease: 'power3.out', overwrite: 'auto' });
+      });
+      card.addEventListener('pointerleave', () => {
+        gsap.to(card, { rotationY: 0, rotationX: 0, duration: 1.2, ease: 'elastic.out(1, 0.45)', overwrite: 'auto' });
+      });
+    });
+  }
+
+  function initMagnetic() {
+    if (!finePointer || !hasGSAP) return;
+    $$('.btn, .nav-logo').forEach((el) => {
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        gsap.to(el, { x: (e.clientX - r.left - r.width / 2) * 0.35, y: (e.clientY - r.top - r.height / 2) * 0.45, duration: 0.5, ease: 'power3.out' });
+      });
+      el.addEventListener('pointerleave', () => gsap.to(el, { x: 0, y: 0, duration: 0.9, ease: 'elastic.out(1, 0.35)' }));
+    });
+  }
+
+  /* =========================================================
+     HERO NAME — turns toward the cursor with live 3D extrusion
+     ========================================================= */
+  function initHeroDepth() {
+    const name = $('.hero-name');
+    const l1 = $('.hero-name .name-line:first-child');
+    const l2 = $('.hero-name .name-line:last-child');
+    if (!name || !l1 || !l2 || reduceMotion) return;
+    const shades = ['#a5b4fc', '#8f9cf9', '#818cf8', '#6f6ff3', '#6366f1', '#5850e6', '#4f46e5', '#4338ca', '#3b32b5', '#3730a3'];
+    const st = { x: 0, y: 0 };
+    let lastKey = '';
+    tickers.push((dt, t) => {
+      if (scroll.y > innerHeight) return;
+      const tx = finePointer ? mouse.nx : Math.sin(t * 0.6) * 0.5;
+      const ty = finePointer ? mouse.ny : Math.cos(t * 0.5) * 0.3;
+      st.x = lerp(st.x, tx, 0.06);
+      st.y = lerp(st.y, ty, 0.06);
+      const key = st.x.toFixed(3) + '|' + st.y.toFixed(3);
+      if (key === lastKey) return;
+      lastKey = key;
+      name.style.transform = `rotateY(${(st.x * 12).toFixed(2)}deg) rotateX(${(st.y * 9).toFixed(2)}deg)`;
+      const dx = 0.55 - st.x * 0.75;
+      const dy = 0.75 + st.y * 0.75;
+      let s = '';
+      for (let i = 1; i <= shades.length; i++) s += `${(dx * i).toFixed(2)}px ${(dy * i).toFixed(2)}px 0 ${shades[i - 1]},`;
+      s += `${(dx * 18).toFixed(1)}px ${(dy * 22).toFixed(1)}px 40px rgba(99,102,241,.45)`;
+      l1.style.textShadow = s;
+      const ox = (dx * 1.4).toFixed(2), oy = (dy * 1.4).toFixed(2);
+      l2.style.filter = `drop-shadow(${ox}px ${oy}px 0 #3b2f8f) drop-shadow(${ox}px ${oy}px 0 #2e2672) drop-shadow(${ox}px ${oy}px 0 #221c58)`;
+    });
+  }
+
+  /* =========================================================
+     SKILLS — draggable 3D tag sphere
+     ========================================================= */
+  function initSphere(words) {
+    const wrap = $('#sphereWrap'), host = $('#skillsSphere');
+    if (!wrap || !host || !words || !words.length) return;
+    const n = words.length;
+    const items = words.map((w, i) => {
+      const el = document.createElement('span');
+      el.className = 'sphere-tag';
+      el.textContent = w;
+      host.appendChild(el);
+      const y = 1 - (i / Math.max(n - 1, 1)) * 2, r = Math.sqrt(Math.max(0, 1 - y * y)), th = GOLDEN * i;
+      return { el, x: Math.cos(th) * r, y, z: Math.sin(th) * r };
+    });
+
+    let R = 200;
+    const measure = () => { R = Math.min(215, wrap.clientWidth * 0.38); };
+    measure();
+    window.addEventListener('resize', measure);
+
+    let visible = false;
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(wrap);
+
+    let vx = 0.0015, vy = 0.004, dragging = false, lx = 0, ly = 0, dragDist = 0, dragStart = 0;
+    wrap.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lx = e.clientX; ly = e.clientY;
+      dragDist = 0;
+      dragStart = performance.now();
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      vy = (e.clientX - lx) * 0.0012;
+      vx = (e.clientY - ly) * 0.0012;
+      dragDist += Math.hypot(e.clientX - lx, e.clientY - ly);
+      lx = e.clientX; ly = e.clientY;
+    });
+    const end = () => {
+      if (dragging && dragDist > 30) A.track('skill_sphere_spun', { seconds: Math.round((performance.now() - dragStart) / 100) / 10 });
+      dragging = false;
+    };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+
+    tickers.push((dt) => {
+      if (!visible) return;
+      const f = dt * 60;
+      if (!dragging) { vx = lerp(vx, 0.0015, 0.02); vy = lerp(vy, 0.004, 0.02); }
+      const a = vy * f, b = vx * f;
+      const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      for (const it of items) {
+        const x = it.x * ca + it.z * sa;
+        let z = -it.x * sa + it.z * ca;
+        const y = it.y * cb + z * sb;
+        z = -it.y * sb + z * cb;
+        const len = Math.hypot(x, y, z) || 1;
+        it.x = x / len; it.y = y / len; it.z = z / len;
+        const depth = (it.z + 1) / 2;
+        it.el.style.transform = `translate(-50%, -50%) translate3d(${(it.x * R).toFixed(1)}px, ${(it.y * R).toFixed(1)}px, 0) scale(${(0.55 + depth * 0.65).toFixed(3)})`;
+        it.el.style.opacity = (0.2 + depth * 0.8).toFixed(3);
+        it.el.style.zIndex = String(Math.round(depth * 100));
+      }
+    });
+  }
+
+  /* =========================================================
+     LEAVE-A-NOTE FORM
+     ========================================================= */
+  function initNoteForm(d) {
+    const form = $('#noteForm');
+    if (!form) return;
+    const status = $('.note-status', form);
+    let started = false;
+    form.addEventListener('focusin', () => {
+      if (started) return;
+      started = true;
+      A.track('note_started');
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = {};
+      new FormData(form).forEach((val, key) => { v[key] = String(val).trim(); });
+      if (!v.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email || '')) {
+        status.textContent = 'Please add your name and a valid email.';
+        status.className = 'note-status is-error';
+        return;
+      }
+      A.identify(v.email, { name: v.name, company: v.company || '' });
+      A.track('note_left', { name: v.name, email: v.email, company: v.company || '', intent: v.intent, message: (v.message || '').slice(0, 1000) });
+
+      const endpoint = d.contact && d.contact.formEndpoint;
+      if (endpoint) {
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(Object.assign({ _subject: `Portfolio note from ${v.name}` }, v)),
+          });
+          if (res.ok) {
+            status.textContent = "Thanks! Your note is on its way. I'll reply soon.";
+            status.className = 'note-status is-ok';
+            form.reset();
+            return;
+          }
+        } catch (err) { /* fall through to email */ }
+      }
+      const body = `${v.message || ''}\n\n${v.name}${v.company ? ', ' + v.company : ''}\n${v.email}`;
+      location.href = `mailto:${d.person.email}?subject=${encodeURIComponent(`${v.intent}: note from ${v.name}`)}&body=${encodeURIComponent(body)}`;
+      status.textContent = 'Thanks! Your email app should open with the note ready to send.';
+      status.className = 'note-status is-ok';
+    });
+  }
+
+  /* =========================================================
+     LOADER
+     ========================================================= */
+  function runLoader(ready, onDone) {
+    const loader = $('#loader'), count = $('#loaderCount');
+    const DUR = reduceMotion ? 300 : 1800;
+    const start = performance.now();
+    let fontsDone = !document.fonts;
+    let contentDone = false;
+    ready.then(() => { contentDone = true; }, () => { contentDone = true; });
+    if (document.fonts) {
+      Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(() => { fontsDone = true; });
+    }
+    function finish() {
+      if (hasGSAP) {
+        gsap.to('.loader-inner, .loader-count', { scale: 0.6, opacity: 0, duration: 0.7, ease: 'power3.in' });
+        gsap.fromTo(loader, { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.2, delay: 0.3, ease: 'expo.inOut', onComplete: () => loader.remove() });
+        gsap.delayedCall(0.75, onDone);
+      } else {
+        loader.remove();
+        onDone();
+      }
+    }
+    (function step(now) {
+      const p = Math.min((now - start) / DUR, 1);
+      count.textContent = Math.round((1 - Math.pow(1 - p, 3)) * 100);
+      if (p < 1 || !fontsDone || !contentDone) { requestAnimationFrame(step); return; }
+      finish();
+    })(start);
+  }
+
+  /* =========================================================
+     BOOT
+     ========================================================= */
+  async function boot() {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+    document.documentElement.style.overflow = 'hidden';
+
+    const scene3d = hasTHREE ? createScene() : null;
+    if (!scene3d) { const c = $('#three-canvas'); if (c) c.style.display = 'none'; }
+    requestAnimationFrame(frame);
+
+    const contentReady = fetch('content.json', { cache: 'no-cache' }).then((r) => {
+      if (!r.ok) throw new Error('content.json ' + r.status);
+      return r.json();
+    });
+    let playIntro = () => {};
+
+    runLoader(contentReady, () => {
+      document.documentElement.style.overflow = '';
+      playIntro();
+      if (hasGSAP) ScrollTrigger.refresh();
+      if (scene3d) scene3d.layout();
+      if ($('section[data-scene]')) initSectionTracking(scene3d);
+    });
+
+    let data;
+    try {
+      data = await contentReady;
+    } catch (err) {
+      $('#app').innerHTML = '<section class="section load-error"><div class="container"><h2>Content could not load.</h2><p>Open this site through its web address (or a local web server), not as a file.</p></div></section>';
+      return;
+    }
+
+    render(data);
+    A.init(data.analytics);
+    A.watchSections($$('section[data-scene]'));
+    A.watchScrollDepth();
+
+    playIntro = initAnimations();
+    initNav();
+    initCursor();
+    initCards();
+    initMagnetic();
+    initHeroDepth();
+    initSphere(data.skills && data.skills.sphere);
+    initNoteForm(data);
+
+    window.addEventListener('click', (e) => {
+      if (e.target.closest('a, button, input, select, textarea, label, .glass-card, .skills-sphere-wrap, .navbar')) return;
+      if (scene3d) scene3d.explode();
+      A.track('particles_scattered', { section: (e.target.closest('section') || {}).id || 'none' });
+      const r = document.createElement('span');
+      r.className = 'click-ripple';
+      r.style.left = e.clientX + 'px';
+      r.style.top = e.clientY + 'px';
+      document.body.appendChild(r);
+      setTimeout(() => r.remove(), 1000);
+    });
+
+    window.addEventListener('load', () => {
+      if (hasGSAP) ScrollTrigger.refresh();
+      if (scene3d) scene3d.layout();
+    });
+  }
+
+  boot();
+})();
