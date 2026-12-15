@@ -614,7 +614,7 @@
       run: () => {
         goSoon('#impact');
         const li = D.impact.map((m) => `<li><b>${esc(num(m))}</b> ${esc(m.title)} <span class="hd-kind k-${esc(m.kind)}">${esc(kindOf(m.kind).label)}</span></li>`).join('');
-        return { say: `Every number is labelled for what it is:<ul class="hd-list">${li}</ul>Projected means opportunity found, not money recovered.`, next: NEXT.afterImpact };
+        return { say: `Every number is labelled for what it is:<ul class="hd-list">${li}</ul>Projected means an opportunity found, not money already in hand.`, next: NEXT.afterImpact };
       } },
     { id: 'experience', re: /\b(experience|career|jobs?|roles?|worked|work history|employers?|companies|exxon|aditya|birla|abhi)\b/i,
       run: () => {
