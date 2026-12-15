@@ -1457,9 +1457,10 @@
         f.position.y = f.userData.baseY + Math.sin(t * 0.8 + f.userData.phase) * 0.25;
       }
 
-      camera.position.x = lerp(camera.position.x, mouse.nx * 0.5, 0.03);
-      camera.position.y = lerp(camera.position.y, mouse.ny * 0.35, 0.03);
-      camera.lookAt(0, 0, 0);
+      // the mouse is the visitor's eyes: the view turns toward where they look
+      camera.position.x = lerp(camera.position.x, mouse.nx * 0.9, 0.035);
+      camera.position.y = lerp(camera.position.y, mouse.ny * 0.6, 0.035);
+      camera.lookAt(mouse.nx * 0.25, mouse.ny * 0.18, 0);
       renderer.render(scene, camera);
     });
 

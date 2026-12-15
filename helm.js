@@ -1,13 +1,17 @@
 /*
   Helm: the page as a heads-up display, with Shary (Sharath's AI system) as the assistant in front of you.
 
-  - Boot: a short power-up, once per browser session. Any key, click, scroll or touch skips it.
-    Reduced-motion visitors never see it. ?boot=1 forces it, ?boot=0 skips it.
-  - Frame: corner brackets, live telemetry (local time, target section, depth), and a reticle cursor that names what it's over.
-  - Lock-on: each section gets target brackets as it arrives.
+  - Boot: the faceplate closes, Shary's core assembles in a grid room, then docks into the orb. Once per browser
+    session; any key, click, scroll or touch skips it. Reduced-motion visitors never see it. ?boot=1 forces it, ?boot=0 skips it.
+  - Frame: scan lines, a reticle label that names what it's over, and target brackets on each section as it arrives.
+    The visor, curved readouts and gaze tracking live in visor.js; Shary's core (the node sphere) in core.js.
   - Assistant: answers only from content.json and fit.json. No server, no API, no language model.
     What a visitor types never leaves the browser; analytics get the intent name only.
-  - Voice: off by default. When on, it uses the browser's own speech synthesis.
+  - Voice out: off by default; the browser's own speech synthesis.
+  - Voice in: the mic button (or V). Say "Shary, ..." then a question or a command ("go to projects", "scroll down",
+    "open everything", "show yourself", "stop listening"). The browser's speech service turns speech into text;
+    this page keeps none of it, and analytics get the intent name only. The mic switches itself off after 90 quiet seconds.
+  - "Show yourself": Shary's core, full screen, in a grid room.
 */
 (() => {
   'use strict';
@@ -48,14 +52,16 @@
   if ('speechSynthesis' in window) speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => { voice = pickVoice(); });
   function speak(text) {
     if (!st.voice || !('speechSynthesis' in window) || !text) return;
+    st.quietUntil = Date.now() + 60000;
     speechSynthesis.cancel();
     const said = text.replace(/~/g, 'about ').replace(/\$(\d[\d,.]*)\s*M\b/g, '$1 million dollars').replace(/(\d[\d,.]*)\s*M\+/g, '$1 million plus').replace(/ · /g, '. ').replace(/\bCV\b/g, 'C.V.');
     const u = new SpeechSynthesisUtterance(said);
     voice = voice || pickVoice();
     if (voice) u.voice = voice;
     u.lang = (voice && voice.lang) || 'en-GB'; u.rate = 1.04; u.pitch = 0.92;
-    u.onstart = () => dock && dock.classList.add('is-speaking');
-    u.onend = u.onerror = () => dock && dock.classList.remove('is-speaking');
+    u.onstart = () => { if (dock) dock.classList.add('is-speaking'); coreMode(); };
+    u.onboundary = () => { cores.forEach((c) => c.level(0.9)); };
+    u.onend = u.onerror = () => { if (dock) dock.classList.remove('is-speaking'); st.quietUntil = Date.now() + 700; coreMode(); };
     speechSynthesis.speak(u);
   }
 
@@ -80,30 +86,47 @@
       <circle class="r-core" cx="100" cy="100" r="30"/>
     </svg>`;
   }
-  let boot = null;
+  let boot = null, bootCore = null;
+  const cores = new Set();
+  const mountCore = (canvas, o) => { if (!window.SharyCore || !canvas) return null; const c = SharyCore.mount(canvas, o); cores.add(c); return c; };
   function startBoot() {
     boot = document.createElement('div');
     boot.className = 'helm-boot';
     boot.setAttribute('aria-hidden', 'true');
-    boot.innerHTML = `${ringsSvg('hb-rings')}<div class="hb-core-label">SHARY</div>
-      <ol class="hb-log"></ol><p class="hb-skip">Press any key to skip</p>`;
+    boot.innerHTML = `<div class="hb-room"><div class="hb-grid sky"></div><div class="hb-grid"></div></div>
+      <div class="hb-core-wrap">${ringsSvg('hb-rings')}<canvas class="hb-core"></canvas></div>
+      <div class="hb-core-label">SHARY</div>
+      <ol class="hb-log"></ol><p class="hb-skip">Press any key to skip</p>
+      <div class="hb-plate top"></div><div class="hb-plate bot"></div>`;
     document.body.appendChild(boot);
     document.documentElement.classList.add('helm-booting');
+    const timers = [];
+    // 1. the faceplate closes over the page
+    requestAnimationFrame(() => requestAnimationFrame(() => boot && boot.classList.add('is-closing')));
+    // 2. sealed: the grid room, and Shary's core assembling from scattered nodes
+    timers.push(setTimeout(() => {
+      if (!boot) return;
+      boot.classList.add('is-sealed');
+      blip(140, 120, 0.05);
+      bootCore = mountCore($('.hb-core', boot), { nodes: 110, k: 4, pulses: 10, size: 0.36, assemble: true });
+      if (bootCore) bootCore.mode('think');
+    }, 460));
     const lines = [
-      ['Assistant interface', 'online'],
+      ['Visor', 'sealed'],
+      ['Shary core', 'online'],
       ['Linking content.json', 'ok'],
       ['Agents on watch', '30+'],
       ['Every number labelled', 'ok'],
       ['Visitor', 'authorised'],
     ];
     const log = $('.hb-log', boot);
-    const timers = [];
     lines.forEach(([k, v], i) => timers.push(setTimeout(() => {
-      if (i === 4 && visitorName()) v = visitorName() + ' team';
+      if (i === lines.length - 1 && visitorName()) v = visitorName() + ' team';
       log.insertAdjacentHTML('beforeend', `<li><span>${esc(k)}</span><i></i><b>${esc(v)}</b></li>`);
       blip(660 + i * 90, 30);
-    }, 180 + i * 190)));
-    timers.push(setTimeout(() => finishBoot(false), 1500));
+    }, 700 + i * 200)));
+    timers.push(setTimeout(() => { if (bootCore) bootCore.mode('idle'); }, 1700));
+    timers.push(setTimeout(() => finishBoot(false), 2500));
     const skip = (e) => { if (e.type === 'keydown' && (e.metaKey || e.ctrlKey)) return; finishBoot(true); };
     ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, skip, { once: true, passive: true }));
     boot._cleanup = () => { timers.forEach(clearTimeout); ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach((t) => removeEventListener(t, skip)); };
@@ -114,17 +137,21 @@
     boot._cleanup();
     store.set('shn_booted', '1', true);
     track(skipped ? 'boot_skipped' : 'boot_done');
-    // The rings fly into the assistant orb: the HUD "docks" in front of the visitor.
-    const rings = $('.hb-rings', boot);
+    // The core flies into the assistant orb: Shary docks in front of the visitor.
+    const core = $('.hb-core-wrap', boot);
     const orb = dock && $('.hd-orb', dock);
-    if (orb && rings) {
-      const a = rings.getBoundingClientRect(), b = orb.getBoundingClientRect();
+    if (orb && core) {
+      const a = core.getBoundingClientRect(), b = orb.getBoundingClientRect();
       const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
-      rings.style.transform = `translate(${dx}px, ${dy}px) scale(${(b.width / a.width).toFixed(3)})`;
+      core.style.transform = `translate(${dx}px, ${dy}px) scale(${(b.width / a.width).toFixed(3)})`;
     }
-    boot.classList.add('is-out');
+    boot.classList.add('is-sealed', 'is-out');
     document.documentElement.classList.remove('helm-booting');
-    setTimeout(() => { boot.remove(); boot = null; booted(); }, skipped ? 380 : 620);
+    setTimeout(() => {
+      if (bootCore) { bootCore.destroy(); cores.delete(bootCore); bootCore = null; }
+      if (boot) boot.remove();
+      boot = null; booted();
+    }, skipped ? 380 : 720);
   }
 
   /* ---------- frame ---------- */
@@ -133,29 +160,18 @@
     frame = document.createElement('div');
     frame.className = 'helm-frame';
     frame.setAttribute('aria-hidden', 'true');
-    frame.innerHTML = `<i class="hf-c tl"></i><i class="hf-c tr"></i><i class="hf-c bl"></i><i class="hf-c br"></i>
-      <div class="hf-ruler"></div>
-      <div class="hf-tele"><span class="hf-dot"></span><b>SHARY</b><span>online</span><em>·</em><span data-t="clock">--:--:--</span><em>·</em><span>target</span><b data-t="sec">01 Home</b><em>·</em><span>depth</span><b data-t="depth">000%</b></div>
-      <div class="hf-scan"></div>`;
+    frame.innerHTML = '<div class="hf-scan"></div>';
     document.body.appendChild(frame);
     lock = document.createElement('div');
     lock.className = 'helm-lock';
     lock.setAttribute('aria-hidden', 'true');
     lock.innerHTML = '<i></i><i></i><i></i><i></i><span class="hl-label"></span>';
     document.body.appendChild(lock);
-    const clock = $('[data-t="clock"]', frame);
-    const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); };
-    tick(); setInterval(tick, 1000);
-    const depth = $('[data-t="depth"]', frame);
     let raf = 0;
     addEventListener('scroll', () => {
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        const max = document.documentElement.scrollHeight - innerHeight;
-        const p = max > 0 ? Math.round((scrollY / max) * 100) : 0;
-        depth.textContent = String(p).padStart(3, '0') + '%';
-        frame.style.setProperty('--sy', (scrollY * 0.35).toFixed(0) + 'px');
         if (!st.pinned && st.open && scrollY > innerHeight * 0.6 && document.activeElement !== input) setOpen(false, 'scroll');
       });
     }, { passive: true });
@@ -164,16 +180,15 @@
       reticle.className = 'helm-reticle';
       reticle.setAttribute('aria-hidden', 'true');
       document.body.appendChild(reticle);
-      const HOVER = 'a, button, .chip, .glass-card, .agent-dot, .proof-tile, input, textarea';
+      const HOVER = 'a, button, .chip, input, textarea, [data-kw]';
       let moved = false;
-      addEventListener('pointermove', (e) => { moved = true; reticle.style.transform = `translate3d(${e.clientX + 26}px, ${e.clientY + 14}px, 0)`; }, { passive: true });
+      addEventListener('pointermove', (e) => { moved = true; reticle.style.transform = `translate3d(${e.clientX + 38}px, ${e.clientY + 16}px, 0)`; }, { passive: true });
       document.addEventListener('pointerover', (e) => {
         const el = moved && e.target.closest && e.target.closest(HOVER);
         if (!el) { reticle.classList.remove('is-on'); return; }
         let t = el.getAttribute('data-reticle') || el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.value || '';
         t = t.replace(/\s+/g, ' ').trim();
         if (el.matches('input, textarea')) t = 'Input';
-        if (el.matches('.glass-card') && !el.matches('a, button')) t = (el.querySelector('h3, h4, .contact-label') || {}).innerText || 'Scan';
         reticle.textContent = (t.length > 26 ? t.slice(0, 25) + '…' : t) || 'Select';
         reticle.classList.add('is-on');
       });
@@ -195,8 +210,10 @@
   }
 
   /* ---------- assistant dock ---------- */
-  let dock = null, log = null, chips = null, input = null, whisperEl = null;
+  let dock = null, log = null, chips = null, input = null, whisperEl = null, heardEl = null, orbCore = null;
   const ICON_SPK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path class="w1" d="M15.5 8.5a5 5 0 010 7"/><path class="w2" d="M19 5a10 10 0 010 14"/></svg>';
+  const ICON_MIC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   function makeDock() {
     dock = document.createElement('section');
     dock.className = 'helm-dock';
@@ -209,19 +226,26 @@
           <button type="button" class="hd-btn hd-min" aria-label="Minimise the assistant">–</button>
         </header>
         <div class="hd-log" role="log" aria-live="polite"></div>
+        <p class="hd-heard" aria-hidden="true"></p>
         <div class="hd-chips"></div>
         <form class="hd-form" autocomplete="off">
           <label class="sr-only" for="hdInput">Ask Shary about Sharath</label>
           <span class="hd-prompt" aria-hidden="true">›</span>
           <input id="hdInput" type="text" maxlength="4000" placeholder="Ask about his work, a skill, or a number">
           <kbd class="hd-kbd" aria-hidden="true">/</kbd>
+          <button type="button" class="hd-mic" aria-pressed="false" aria-label="Talk to Shary by voice"${SR ? '' : ' hidden'}>${ICON_MIC}</button>
           <button type="submit" class="hd-send" aria-label="Ask">↵</button>
         </form>
       </div>
       <p class="hd-whisper" aria-hidden="true"></p>
-      <button type="button" class="hd-orb" aria-controls="hdPanel" aria-expanded="false" aria-label="Talk to Shary, the assistant">${ringsSvg('hd-rings')}</button>`;
+      <div class="hd-row">
+        <button type="button" class="hd-mic hd-mic-out" aria-pressed="false" aria-label="Talk to Shary by voice: say Shary, then your question" title="Voice: say “Shary, …” (V)"${SR ? '' : ' hidden'}>${ICON_MIC}</button>
+        <button type="button" class="hd-orb has-core" aria-controls="hdPanel" aria-expanded="false" aria-label="Talk to Shary, the assistant">${ringsSvg('hd-rings')}<canvas class="hd-core" aria-hidden="true"></canvas></button>
+      </div>`;
     document.body.appendChild(dock);
-    log = $('.hd-log', dock); chips = $('.hd-chips', dock); input = $('#hdInput', dock); whisperEl = $('.hd-whisper', dock);
+    log = $('.hd-log', dock); chips = $('.hd-chips', dock); input = $('#hdInput', dock); whisperEl = $('.hd-whisper', dock); heardEl = $('.hd-heard', dock);
+    orbCore = mountCore($('.hd-core', dock), { nodes: 44, k: 3, pulses: 3, size: 0.4, glow: false, seed: 11 });
+    dock.querySelectorAll('.hd-mic').forEach((b) => b.addEventListener('click', () => { if (mic.on) micStop('button'); else micStart('button'); }));
     $('.hd-orb', dock).addEventListener('click', () => { setOpen(!st.open, 'orb'); if (st.open) { st.pinned = true; if (fine) input.focus({ preventScroll: true }); } });
     $('.hd-min', dock).addEventListener('click', () => setOpen(false, 'min'));
     $('.hd-voice', dock).addEventListener('click', () => setVoice(!st.voice));
@@ -238,6 +262,7 @@
     document.addEventListener('keydown', (e) => {
       const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
       if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); setOpen(true, 'key'); st.pinned = true; input.focus({ preventScroll: true }); }
+      if ((e.key === 'v' || e.key === 'V') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey && SR) { if (mic.on) micStop('key'); else micStart('key'); }
       if (e.key === 'Escape' && st.open && dock.contains(document.activeElement)) { setOpen(false, 'esc'); $('.hd-orb', dock).focus(); }
     });
   }
@@ -248,7 +273,7 @@
     $('.hd-orb', dock).setAttribute('aria-expanded', String(v));
     if (v) { whisperEl.classList.remove('is-on'); track('assistant_opened', { via: why }); }
   }
-  function setVoice(v) {
+  function setVoice(v, quiet) {
     st.voice = v;
     store.set('shn_voice', v ? '1' : '0');
     $('.hd-voice', dock).setAttribute('aria-pressed', String(v));
@@ -256,6 +281,7 @@
     if (v) {
       try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
       blip(990, 60);
+      if (quiet) return;
       const last = log.querySelector('.hd-msg.ai:last-child');
       speak(last ? last.innerText : 'Voice on.');
     } else if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -268,16 +294,16 @@
     log.insertAdjacentHTML('beforeend', `<p class="hd-msg me">${esc(text.length > 140 ? text.slice(0, 139) + '…' : text)}</p>`);
     trimLog();
   }
-  function aiSays(html, next) {
+  function aiSays(html, next, spoken) {
     const el = document.createElement('div');
     el.className = 'hd-msg ai';
     log.appendChild(el); trimLog();
     const tmp = document.createElement('div'); tmp.innerHTML = html;
     const plain = tmp.innerText || tmp.textContent || '';
-    speak(plain);
+    speak(spoken || plain);
     clearInterval(st.typing);
-    dock.classList.add('is-thinking');
-    const done = () => { el.innerHTML = html; dock.classList.remove('is-thinking'); setChips(next); log.scrollTop = log.scrollHeight; };
+    dock.classList.add('is-thinking'); coreMode();
+    const done = () => { el.innerHTML = html; dock.classList.remove('is-thinking'); coreMode(); setChips(next); log.scrollTop = log.scrollHeight; };
     if (reduce || plain.length > 420) { done(); return; }
     let i = 0;
     st.typing = setInterval(() => {
@@ -290,9 +316,147 @@
   function whisper(text, ms) {
     if (!whisperEl || st.open || !text) return;
     whisperEl.textContent = text;
-    whisperEl.classList.remove('is-on'); void whisperEl.offsetWidth; whisperEl.classList.add('is-on');
+    whisperEl.classList.remove('is-on', 'is-heard'); void whisperEl.offsetWidth; whisperEl.classList.add('is-on');
     clearTimeout(whisperEl._t); whisperEl._t = setTimeout(() => whisperEl.classList.remove('is-on'), ms || 4200);
     if (st.voice && !(window.speechSynthesis && speechSynthesis.speaking)) speak(text);
+  }
+
+  /* ---------- Shary's core: every copy shows the same state ---------- */
+  function coreMode() {
+    const m = dock && dock.classList.contains('is-speaking') ? 'speak' : dock && dock.classList.contains('is-thinking') ? 'think' : mic.on ? 'listen' : 'idle';
+    cores.forEach((c) => c.mode(m));
+  }
+
+  /* ---------- voice in: say "Shary, ..." ---------- */
+  // Speech engines spell the name many ways; all of them wake Shary. The other assistant's name gets a polite correction.
+  const WAKE = /\b(?:(?:hey|hi|hello|okay|ok|yo)[\s,]+)?(shary|shari|sharry|sharee|shaari|shaary|sharie|sherry|sheri|shery|cherie|cheri|shirley)\b[\s,.:;!?-]*/i;
+  const WRONG = /\b(?:(?:hey|hi|hello|okay|ok)[\s,]+)?jarvis\b[\s,.:;!?-]*/i;
+  const mic = { on: false, rec: null, openUntil: 0, idle: 0, restarts: 0, hinted: false, told: false };
+  const speakingNow = () => !!(window.speechSynthesis && speechSynthesis.speaking) || Date.now() < (st.quietUntil || 0);
+  function voiceState(state, text) {
+    if (dock) dock.classList.toggle('is-listening', mic.on);
+    document.dispatchEvent(new CustomEvent('shary:voice', { detail: { state, text: text || '' } }));
+  }
+  function micButtons(on) { if (dock) dock.querySelectorAll('.hd-mic').forEach((b) => b.setAttribute('aria-pressed', String(on))); }
+  function heardShow(t) {
+    if (heardEl) { heardEl.textContent = t; heardEl.classList.toggle('is-on', !!t); }
+    if (!st.open && t && whisperEl) {
+      whisperEl.textContent = `“${t}”`;
+      whisperEl.classList.add('is-on', 'is-heard');
+      clearTimeout(whisperEl._t); whisperEl._t = setTimeout(() => whisperEl.classList.remove('is-on', 'is-heard'), 2600);
+    }
+  }
+  function armIdle() {
+    clearTimeout(mic.idle);
+    mic.idle = setTimeout(() => { if (!mic.on) return; micStop('idle'); whisper('Mic off after 90 quiet seconds. Press V or tap the mic to talk again.', 6000); }, 90000);
+  }
+  function micStart(via) {
+    if (!SR || mic.on) return;
+    let rec;
+    try { rec = new SR(); } catch (e) { return; }
+    mic.on = true; mic.rec = rec; mic.restarts = 0; mic.openUntil = Date.now() + 15000;
+    rec.lang = /^en/i.test(navigator.language || '') ? navigator.language : 'en-US';
+    rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      if (speakingNow()) return; // don't hear Shary's own voice
+      let fin = '', mid = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else mid += r[0].transcript; }
+      if (mid) heard(mid, false);
+      if (fin) heard(fin, true);
+    };
+    rec.onerror = (e) => {
+      const tell = (t) => { setOpen(true, 'voice'); aiSays(t, NEXT.start()); };
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micStop('blocked'); tell('The microphone is blocked for this page. Allow it in your browser, or type instead: press <kbd>/</kbd>.'); }
+      else if (e.error === 'audio-capture') { micStop('no-mic'); tell('I can\'t find a microphone. Type instead: press <kbd>/</kbd>.'); }
+      else if (e.error === 'network') { micStop('network'); tell('Your browser\'s speech service is unreachable right now. Type instead: press <kbd>/</kbd>.'); }
+    };
+    rec.onend = () => {
+      if (!mic.on || mic.rec !== rec) return;
+      if (mic.restarts++ < 40) { try { rec.start(); } catch (x) { micStop('ended'); } } else micStop('ended');
+    };
+    try { rec.start(); } catch (x) { mic.on = false; mic.rec = null; return; }
+    if (!st.voice) setVoice(true, true);
+    micButtons(true); armIdle(); voiceState('listening'); coreMode();
+    track('voice_listen', { on: true, via });
+    setOpen(true, 'voice');
+    if (!mic.told) {
+      mic.told = true;
+      aiSays('Listening. Say <b>“Shary”</b>, then a question or a command: “go to projects”, “open everything”, “show yourself”, “stop listening”. Your browser\'s speech service turns speech into text; this page keeps none of it.', NEXT.voice, 'Listening. Say Shary, then your question.');
+    } else aiSays('Listening.', NEXT.voice);
+  }
+  function micStop(why) {
+    if (!mic.on) return;
+    mic.on = false; clearTimeout(mic.idle);
+    const rec = mic.rec; mic.rec = null;
+    try { if (rec) rec.abort(); } catch (x) { /* already stopped */ }
+    micButtons(false); heardShow(''); voiceState('off'); coreMode();
+    track('voice_listen', { on: false, why });
+  }
+  function heard(raw, final) {
+    const text = raw.trim();
+    if (!text) return;
+    armIdle();
+    const w = text.match(WAKE) || text.match(WRONG);
+    const wrong = !!w && !WAKE.test(text);
+    if (!w && Date.now() > mic.openUntil) {
+      if (final && !mic.hinted) { mic.hinted = true; whisper('Say “Shary” first, then your question.', 4000); }
+      return;
+    }
+    const cmd = (w ? text.slice(w.index + w[0].length) : text).trim().replace(/[.!?]+$/, '');
+    if (!final) { heardShow(cmd || text); voiceState('heard', cmd); return; }
+    heardShow(''); voiceState('listening');
+    mic.openUntil = Date.now() + 12000; // a follow-up within 12 seconds needs no name
+    if (!cmd) { setOpen(true, 'voice'); blip(1100, 40); aiSays(wrong ? 'It\'s Shary. Yes?' : 'Yes?', NEXT.voice); return; }
+    ask(cmd, 'voice', cmd, wrong ? 'It\'s Shary, but go on. ' : '');
+  }
+
+  /* ---------- "show yourself": Shary's core, full screen, in a grid room ---------- */
+  let holo = null, holoCore = null, holoBack = null;
+  function openHolo() {
+    if (!holo) {
+      holo = document.createElement('div');
+      holo.className = 'helm-holo';
+      holo.setAttribute('role', 'dialog');
+      holo.setAttribute('aria-modal', 'true');
+      holo.setAttribute('aria-label', 'Shary, shown as its core');
+      holo.innerHTML = `<div class="hh-room" aria-hidden="true"><div class="hh-grid sky"></div><div class="hh-grid"></div></div>
+        <div class="hh-stage" aria-hidden="true">${ringsSvg('hb-rings hh-rings')}<canvas class="hh-core"></canvas><ul class="hh-tags"></ul></div>
+        <p class="hh-cap"><b>SHARY</b><span></span></p>
+        <button type="button" class="hh-close">Close · Esc</button>`;
+      document.body.appendChild(holo);
+      $('.hh-close', holo).addEventListener('click', closeHolo);
+      holo.addEventListener('click', (e) => { if (e.target === holo || (e.target.closest && e.target.closest('.hh-room'))) closeHolo(); });
+      holo.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); closeHolo(); }
+        if (e.key === 'Tab') { e.preventDefault(); $('.hh-close', holo).focus(); }
+      });
+    }
+    const n = D.impact.length, secs = document.querySelectorAll('main > section[data-name]').length;
+    const tags = [
+      ['l', 'left:-6%;top:12%', 'Agents on watch', agentCount()],
+      ['r', 'right:-6%;top:16%', 'Answers from', 'This page only'],
+      ['l amber', 'left:-14%;top:47%', 'Runs in', 'Your browser'],
+      ['r amber', 'right:-14%;top:51%', 'Voice', SR ? 'Say “Shary, …”' : 'Type /'],
+      ['l', 'left:-2%;top:80%', 'Numbers labelled', `${n} of ${n}`],
+      ['r', 'right:-2%;top:83%', 'Sections mapped', String(secs)],
+    ];
+    $('.hh-tags', holo).innerHTML = tags.map(([c, pos, k, v]) => `<li class="${c}" style="${pos}">${esc(k)}<b>${esc(v)}</b></li>`).join('');
+    const cap = `I'm the AI system Sharath built to run his own work: ${agentCount()} agents. Each node is a part of that system, each line a handoff, each spark work in flight.`;
+    $('.hh-cap span', holo).textContent = cap;
+    holoBack = document.activeElement;
+    holo.classList.add('is-on');
+    document.documentElement.classList.add('holo-open');
+    if (!holoCore) holoCore = mountCore($('.hh-core', holo), { nodes: 150, k: 4, pulses: 14, size: 0.3, rings: true, assemble: true, seed: 3 });
+    coreMode();
+    setTimeout(() => $('.hh-close', holo).focus({ preventScroll: true }), 60);
+    track('holo_opened');
+  }
+  function closeHolo() {
+    if (!holo || !holo.classList.contains('is-on')) return;
+    holo.classList.remove('is-on');
+    document.documentElement.classList.remove('holo-open');
+    setTimeout(() => { if (holoCore && !holo.classList.contains('is-on')) { holoCore.destroy(); cores.delete(holoCore); holoCore = null; } }, 500);
+    if (holoBack && holoBack.focus) holoBack.focus({ preventScroll: true });
   }
 
   /* ---------- knowledge: everything comes from content.json / fit.json ---------- */
@@ -309,7 +473,8 @@
       : [['What does he do?', 'about'], ['His best work', 'best work'], ['How was this built?', 'how was this built'], ['Get his CV', 'cv']],
     afterAbout: [['His best work', 'best work'], ['How does he work?', 'method'], ['Does he know SQL?', 'does he know SQL']],
     afterImpact: [['Show the case studies', 'projects'], ['How does he work?', 'method'], ['Get his CV', 'cv']],
-    afterBuilt: [['X-ray this page', 'xray'], ['Meet the agents', 'agents'], ['His best work', 'best work']],
+    afterBuilt: [['Show yourself', 'show yourself'], ['X-ray this page', 'xray'], ['Meet the agents', 'agents'], ['His best work', 'best work']],
+    voice: [['Go to projects', 'go to projects'], ['Open everything', 'open everything'], ['Show yourself', 'show yourself'], ['Stop listening', 'stop listening']],
     help: [['His best work', 'best work'], ['Does he know Power BI?', 'does he know power bi'], ['How does he work?', 'method'], ['Contact', 'contact']],
   };
 
@@ -351,6 +516,50 @@
   const INTENTS = [
     { id: 'private', re: /\b(phone|mobile|number to call|whats ?app|salary|ctc|pay|compensation|age|how old|address|notice period|availab\w*|relocat\w*|visa|married|religion|job ?hunt\w*)\b|\bopen to\b|\blooking for (a )?(new )?(job|role|opportunit)|\bnew (job|role|opportunit)|\bswitch(ing)? (jobs?|roles?|compan)/i,
       run: () => ({ say: `That's one for Sharath directly. Email <a href="mailto:${esc(D.person.email)}">${esc(D.person.email)}</a>.`, next: [['Contact', 'contact'], ['Get his CV', 'cv']] }) },
+    { id: 'listen-off', re: /^(?:please )?(?:stop listening|stop|mic off|go to sleep|sleep|that'?s all|goodbye|bye|turn off the mic(?:rophone)?)[\s.!]*$/i,
+      run: () => { micStop('asked'); return { say: 'Mic off. Press V or tap the mic when you want me again.', next: NEXT.start(), quiet: true }; } },
+    { id: 'listen-on', re: /\b(start listening|listen to me|mic on|turn on the mic(rophone)?|voice (mode|control|commands?)|hands[- ]free)\b/i,
+      run: () => {
+        if (!SR) return { say: 'This browser has no speech recognition. Chrome, Edge and Safari have it; here, type instead.', next: NEXT.start() };
+        setTimeout(() => micStart('asked'), 50);
+        return { say: 'Turning the mic on.', next: NEXT.voice };
+      } },
+    { id: 'core', re: /\b(show (me )?yourself|show me (you|your core)|your (core|face|form)|what do you look like|hologram|holo ?view|grid room)\b/i,
+      run: () => { openHolo(); return { say: 'This is me. Each node is a part of Sharath\'s system, each line a handoff, each spark work in flight. Press Esc to close.', next: NEXT.afterBuilt }; } },
+    { id: 'scroll', re: /^(?:scroll |go |move |page )?(down|up)(?: a bit| more| please)?$|^(next|previous|back)(?: section| page)?$/i,
+      run: (q) => {
+        const up = /\b(up|previous|back)\b/i.test(q);
+        window.scrollBy({ top: (up ? -1 : 1) * innerHeight * 0.8, behavior: reduce ? 'auto' : 'smooth' });
+        return { say: up ? 'Up.' : 'Down.', next: NEXT.start(), quiet: true };
+      } },
+    { id: 'top', re: /^(?:go |take me |scroll |jump )?(?:back )?(?:to )?(?:the )?(top|start|beginning|home)(?: page)?$/i,
+      run: () => { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); return { say: 'Back to the top.', next: NEXT.start(), quiet: true }; } },
+    { id: 'step', re: /\b(next|previous|first|last) step\b|^step ([1-6]|one|two|three|four|five|six)$/i,
+      run: (q) => {
+        const tabs = [...document.querySelectorAll('#method .mt-tab')];
+        if (!tabs.length) return null;
+        const now = Math.max(0, tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true'));
+        const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+        const m = q.match(/step ([1-6]|one|two|three|four|five|six)$/i);
+        let n = m ? (Number(m[1]) || words[m[1].toLowerCase()]) - 1 : /next/i.test(q) ? now + 1 : /previous/i.test(q) ? now - 1 : /first/i.test(q) ? 0 : tabs.length - 1;
+        n = Math.max(0, Math.min(tabs.length - 1, n));
+        goSoon(`#method [data-step="${n}"]`);
+        const s = D.method.steps[n] || {};
+        return { say: `Step ${n + 1}: ${esc(s.key || s.title || '')}.`, next: NEXT.afterImpact, quiet: true };
+      } },
+    { id: 'fold', re: /\b(close|fold|collapse|hide) (all|everything|the cards|every card)\b|\bkeywords only\b/i,
+      run: () => { const b = $('#detailToggle'); if (b && b.getAttribute('aria-pressed') === 'true') b.click(); return { say: 'Folded back to keywords.', next: NEXT.start(), quiet: true }; } },
+    { id: 'hide', re: /^(close|hide|minimi[sz]e|dismiss)(?: (yourself|the panel|the chat|chat|it))?[\s.!]*$/i,
+      run: () => { closeHolo(); setTimeout(() => setOpen(false, 'asked'), 900); return { say: 'Out of your way. Tap me any time.', next: NEXT.start() }; } },
+    { id: 'goto', re: /\b(?:go|take me|jump|navigate|scroll|bring me)\b(?: (?:back|down|up))?(?: to)?(?: the| his)? (work|case studies|projects|skills|toolkit|agents|education|method|experience|contact)\b/i,
+      run: (q) => {
+        const w = q.match(/(work|case studies|projects|skills|toolkit|agents|education|method|experience|contact)\b/i)[1].toLowerCase();
+        const id = { work: 'projects', 'case studies': 'projects', projects: 'projects', skills: 'skills', toolkit: 'skills', agents: 'builds', education: 'education', method: 'method', experience: 'experience', contact: 'contact' }[w];
+        const sec = document.getElementById(id);
+        if (!sec) return null;
+        goSoon('#' + id);
+        return { say: `${esc(sec.dataset.name || w)}.`, next: NEXT.start(), quiet: true };
+      } },
     { id: 'suit', re: /\b(jarvis|iron ?man|tony stark|suit ?up)\b/i,
       run: () => { document.documentElement.classList.add('helm-max'); setTimeout(() => document.documentElement.classList.remove('helm-max'), 6000); return { say: 'Wrong assistant, but I\'ll take the compliment. Display at full power.', next: NEXT.start() }; } },
     { id: 'greet', re: /^(hi|hello|hey|hiya|yo|good (morning|afternoon|evening)|namaste)\b[\s!.]*$/i,
@@ -359,7 +568,7 @@
     { id: 'voice', re: /\b(voice|speak|talk to me|mute|unmute|sound)\b/i,
       run: (q) => { const off = /\b(off|mute|stop|quiet)\b/i.test(q); setVoice(!off); return { say: off ? 'Voice off.' : 'Voice on.', next: NEXT.start() }; } },
     { id: 'help', re: /\b(help|what can you do|commands|options|menu)\b|^\?$/i,
-      run: () => ({ say: 'Ask me about his roles, his numbers, any skill or tool, how he works, or how this page was built. I can also open his CV, X-ray the page, or take you anywhere on it. Press <kbd>/</kbd> any time.', next: NEXT.help }) },
+      run: () => ({ say: `Ask me about his roles, his numbers, any skill or tool, how he works, or how this page was built. I can also open his CV, X-ray the page, or take you anywhere on it. Press <kbd>/</kbd> to type${SR ? ', or tap the mic (or press <kbd>V</kbd>) and say “Shary, …”' : ''}.`, next: NEXT.help }) },
     { id: 'whoami', re: /\b(who|what) are you\b|\byour name\b|\bare you (an? )?(ai|bot|real|human)\b/i,
       run: () => ({ say: `I'm Shary, the AI system Sharath built to run his own work: ${esc(agentCount())} agents. Here I answer only from this page's content, inside your browser. Nothing you type is sent anywhere.`, next: NEXT.afterBuilt }) },
     { id: 'cv', re: /\b(cv|resume|résumé|download)\b/i,
@@ -435,7 +644,9 @@
   }
 
   async function answer(q) {
-    const text = q.trim();
+    let text = q.trim();
+    const named = text.replace(/^(?:(?:hey|hi|hello|ok|okay)[\s,]+)?shary\b[\s,.:;!?-]*/i, '');
+    if (named && named !== text) text = named;
     // A pasted job description: run the fit check (or a short version of it here).
     if (text.length > 180) {
       await loadFit();
@@ -497,13 +708,14 @@
     return { id: 'keyword', say: `<b>${esc(k)}</b> is in his toolkit, but this page has no worked example of it. Ask him directly, or try another skill.`, next: [['Contact', 'contact'], ['His best work', 'best work']] };
   }
 
-  async function ask(q, via, label) {
+  async function ask(q, via, label, prefix) {
     st.pinned = true;
-    setOpen(true, via);
-    userSays(label || q);
     const r = await answer(q);
     track('assistant_asked', { intent: r.id, via });
-    aiSays(r.say, r.next);
+    if (r.quiet && !st.open) { whisper((prefix || '') + r.say.replace(/<[^>]+>/g, ''), 3200); return; }
+    setOpen(true, via);
+    userSays(label || q);
+    aiSays((prefix || '') + r.say, r.next);
   }
 
   /* ---------- section narration ---------- */
@@ -539,7 +751,7 @@
     // The panel stays shut: the page leads with keywords, and Shary waits to be asked.
     setChips(NEXT.start());
     log.insertAdjacentHTML('beforeend', `<div class="hd-msg ai">${s}</div>`);
-    whisper(v ? `${v} team: tap me for the 30-second version.` : `I'm Shary. Ask me anything${small() ? '' : ' (press /)'}.`, 7000);
+    whisper(v ? `${v} team: tap me for the 30-second version.` : SR ? `I'm Shary. Tap the mic and say “Shary, …”${small() ? '' : ', or press /'}.` : `I'm Shary. Ask me anything${small() ? '' : ' (press /)'}.`, 7000);
   }
   function booted() { st.bootDone = true; maybeStart(); }
   function maybeStart() {
@@ -577,8 +789,6 @@
     const { id, name } = e.detail;
     st.section = id;
     const sec = document.getElementById(id);
-    const tgt = frame && $('[data-t="sec"]', frame);
-    if (tgt) tgt.textContent = `${String(e.detail.index + 1).padStart(2, '0')} ${name || id}`;
     if (sec && id !== 'hero') { lockOn(sec); if (D) narrate(id, name); }
   });
 })();
