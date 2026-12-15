@@ -67,6 +67,15 @@
     </div>
     <div class="vz-sweep"></div>`;
   document.body.appendChild(vz);
+
+  // the holographic room behind the page (styled in holo.css): glow, dot matrix, radar rings, grid floor
+  const hx = document.createElement('div');
+  hx.className = 'hx';
+  hx.setAttribute('aria-hidden', 'true');
+  hx.dataset.tone = 'hero';
+  hx.innerHTML = '<div class="hx-glow"></div><div class="hx-dots"></div><div class="hx-rings"></div><div class="hx-floor"><i></i></div>';
+  document.body.insertBefore(hx, document.body.firstChild);
+  const hxDots = hx.querySelector('.hx-dots');
   const hud = $('.vz-hud', vz), visor = $('.vz-visor', vz), sheen = $('.vz-sheen', vz);
   const V = {}; vz.querySelectorAll('[data-v]').forEach((el) => { V[el.dataset.v] = el; });
 
@@ -109,10 +118,12 @@
     const max = document.documentElement.scrollHeight - innerHeight;
     V.depth.textContent = pad(max > 0 ? Math.round(clamp(scrollY / max, 0, 1) * 100) : 0, 3) + '%';
     vz.classList.toggle('is-low', scrollY > innerHeight * 0.3);
+    if (!reduce) hxDots.style.transform = `translate3d(0, ${(-(scrollY * 0.06) % 28).toFixed(1)}px, 0)`;
   }
   document.addEventListener('shn:section', (e) => {
     const { index, name, id } = e.detail;
     cur = index; seen.add(id);
+    hx.dataset.tone = id;
     V.tgt.textContent = pad(index + 1);
     if (secs.length) V.seen.textContent = `${seen.size}/${secs.length}`;
     vz.querySelectorAll('.vz-secs li').forEach((li, i) => li.classList.toggle('is-on', i === cur));

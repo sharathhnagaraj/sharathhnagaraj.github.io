@@ -269,6 +269,7 @@ html.shary-tour .vz-rim { stroke: rgba(255, 181, 71, .7); }
 html.shary-tour .hd-orb { box-shadow: 0 0 30px rgba(255, 181, 71, .45), inset 0 0 18px rgba(255, 181, 71, .2); }
 @media (max-width: 767px) {
   .hd-feed li:not(:last-child) { display: none; }
+  .hd-feed li { background: rgba(2, 8, 16, .94); }
   .sc-tag { right: auto; left: 0; max-width: calc(100vw - 40px); }
 }
 @media (prefers-reduced-motion: reduce) { .hd-feed li, .hd-feed .f-dot { animation: none; } .sh-call i { transition: none; } }

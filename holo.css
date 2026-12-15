@@ -1,0 +1,153 @@
+/*
+  Holo: one palette and a holographic room behind the page. Original design. Loaded last.
+  - The room (.hx, built by visor.js): a deep blue-black space, a grid floor drifting toward you,
+    radar rings behind the 3D scene with a slow sweep, a dot matrix that moves with the scroll,
+    and a glow that takes each section's colour as you arrive.
+  - The palette: the old violet leftovers become the visor's cyan and amber.
+  - Panels: every card reads as a display panel (inner corner brackets, cyan hairline, scan line on hover).
+*/
+@property --tint { syntax: '<color>'; inherits: true; initial-value: #0EA5E9; }
+
+:root {
+  --bg: #01050b;
+  --bg-2: #04101c;
+  --text: #E6F7FF;
+  --muted: #93B3C4;
+  --dim: #5B7A8C;
+  --border: rgba(94, 235, 255, .12);
+  --panel: linear-gradient(160deg, rgba(10, 32, 50, .62), rgba(3, 10, 20, .74));
+  --corner: rgba(94, 235, 255, .55);
+  --corners:
+    linear-gradient(var(--corner), var(--corner)) 7px 7px / 12px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) 7px 7px / 1px 12px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) calc(100% - 7px) 7px / 12px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) calc(100% - 7px) 7px / 1px 12px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) 7px calc(100% - 7px) / 12px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) 7px calc(100% - 7px) / 1px 12px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) calc(100% - 7px) calc(100% - 7px) / 12px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) calc(100% - 7px) calc(100% - 7px) / 1px 12px no-repeat;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 70% 55% at 70% 0%, rgba(14, 116, 180, .16) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 0% 100%, rgba(255, 181, 71, .05) 0%, transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body::after { background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 2, 6, .7) 100%); }
+
+/* ---------- the room ---------- */
+.hx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; --tint: #0EA5E9; transition: --tint 1.4s ease; }
+.hx[data-tone="hero"] { --tint: #FFB547; }
+.hx[data-tone="method"] { --tint: #22D3EE; }
+.hx[data-tone="experience"] { --tint: #0EA5E9; }
+.hx[data-tone="projects"] { --tint: #F59E0B; }
+.hx[data-tone="builds"] { --tint: #22D3EE; }
+.hx[data-tone="skills"] { --tint: #FDE68A; }
+.hx[data-tone="education"] { --tint: #38BDF8; }
+.hx[data-tone="fit"] { --tint: #67E8F9; }
+.hx[data-tone="contact"] { --tint: #5EEBFF; }
+.hx-glow {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 72% 38%, color-mix(in srgb, var(--tint) 13%, transparent), transparent 70%),
+    radial-gradient(ellipse 90% 30% at 50% 100%, color-mix(in srgb, var(--tint) 9%, transparent), transparent 70%);
+}
+.hx-dots {
+  position: absolute; left: 0; right: 0; top: -40px; bottom: -40px; will-change: transform;
+  background-image: radial-gradient(circle, rgba(140, 230, 255, .22) 1px, transparent 1.4px);
+  background-size: 28px 28px;
+  -webkit-mask: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 35%, #000 100%); mask: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 35%, #000 100%);
+  opacity: .45;
+}
+.hx-rings {
+  position: absolute; left: 72%; top: 42%; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, transparent 0 89px, color-mix(in srgb, var(--tint) 16%, transparent) 89px 90px),
+    radial-gradient(circle, transparent 0 40%, transparent 70%);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  opacity: .55;
+}
+.hx-rings::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 300deg, color-mix(in srgb, var(--tint) 22%, transparent) 355deg, transparent 360deg);
+  animation: hx-sweep 14s linear infinite;
+}
+.hx-rings::after {
+  content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: linear-gradient(transparent, color-mix(in srgb, var(--tint) 18%, transparent), transparent);
+  box-shadow: 0 0 0 0 transparent; transform: translateX(-50%);
+}
+@keyframes hx-sweep { to { transform: rotate(360deg); } }
+.hx-floor { position: absolute; left: -10%; right: -50%; bottom: 0; height: 36vh; perspective: 520px; perspective-origin: 50% 0;
+  -webkit-mask: linear-gradient(90deg, transparent 12%, #000 48%); mask: linear-gradient(90deg, transparent 12%, #000 48%); }
+.hx-floor i {
+  position: absolute; inset: 0; transform-origin: 50% 0; transform: rotateX(72deg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--tint) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--tint) 30%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask: linear-gradient(180deg, transparent 0%, #000 45%); mask: linear-gradient(180deg, transparent 0%, #000 45%);
+  opacity: .38; animation: hx-drift 6s linear infinite;
+}
+.hx-floor::before { content: ''; position: absolute; left: 30%; right: 20%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tint) 55%, transparent), transparent); box-shadow: 0 0 24px 2px color-mix(in srgb, var(--tint) 25%, transparent); }
+@keyframes hx-drift { to { background-position: 0 64px; } }
+html.helm-booting .hx { opacity: 0; }
+html.xray .hx-rings, html.xray .hx-floor { opacity: .2; }
+
+/* ---------- panels ---------- */
+.glass-card {
+  border-radius: 12px;
+  background: var(--corners), var(--panel);
+  border: 1px solid rgba(94, 235, 255, .13);
+  box-shadow: 0 30px 80px -34px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(160, 240, 255, .07);
+}
+.glass-card:hover { border-color: rgba(94, 235, 255, .3); box-shadow: 0 40px 100px -34px rgba(14, 165, 233, .45), inset 0 1px 0 rgba(160, 240, 255, .12); }
+.glass-card::before { background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 0%), rgba(94, 235, 255, .12), transparent 45%); }
+.glass-card::after { background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(94, 235, 255, .9), rgba(255, 181, 71, .35) 40%, transparent 70%); }
+.x-card { border-radius: 12px; }
+.x-card.is-open {
+  background: var(--corners),
+    linear-gradient(rgba(94, 235, 255, .04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(94, 235, 255, .04) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--panel);
+  --corner: rgba(255, 181, 71, .7);
+}
+/* a scan line passes once when you point at a panel */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .glass-card:not(.x-card.is-open):hover { background: var(--corners), linear-gradient(180deg, transparent 0, rgba(94, 235, 255, .07) 50%, transparent 51%) 0 var(--scan, -120%) / 100% 220% no-repeat, var(--panel); animation: hx-panel-scan 1.1s ease-out 1; }
+}
+@property --scan { syntax: '<percentage>'; inherits: false; initial-value: -120%; }
+@keyframes hx-panel-scan { from { --scan: -120%; } to { --scan: 120%; } }
+
+.proof-tile { border-radius: 10px; background: var(--corners), var(--panel); --corner: rgba(94, 235, 255, .4); }
+.proof-tile:hover { background: var(--corners), rgba(8, 30, 48, .78); --corner: rgba(255, 181, 71, .7); }
+.method-card { border-radius: 12px; }
+
+/* nav and strips in the same family */
+.navbar { background: rgba(3, 14, 24, .4); }
+.navbar.scrolled { background: rgba(3, 14, 24, .72); border-color: rgba(94, 235, 255, .14); }
+.marquee { background: linear-gradient(90deg, rgba(1, 5, 11, .92), rgba(6, 26, 42, .6), rgba(1, 5, 11, .92)); }
+.hero-content::before { background: radial-gradient(ellipse at 40% 50%, rgba(1, 5, 11, .78), rgba(1, 5, 11, .35) 60%, transparent 80%); }
+
+/* sections: a hairline with a centre mark between them, and a numbered label */
+main { counter-reset: hx-sec; }
+main > section[data-name] { counter-increment: hx-sec; }
+.section.brief::before {
+  content: ''; position: absolute; left: 50%; top: 0; width: min(1100px, 88%); height: 1px; transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(94, 235, 255, .16) 30%, rgba(94, 235, 255, .16) 70%, transparent);
+}
+.section.brief::after {
+  content: ''; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; transform: translateX(-50%) rotate(45deg);
+  border: 1px solid rgba(94, 235, 255, .45); background: var(--bg);
+}
+.section.brief .section-label::before { content: counter(hx-sec, decimal-leading-zero); width: auto; height: auto; background: none; opacity: 1; color: var(--amber, #FFB547); font-family: var(--mono, monospace); font-size: .72rem; letter-spacing: .1em; margin-right: 4px; }
+
+@media (max-width: 899px) {
+  .hx-rings { left: 50%; top: 30%; width: 700px; height: 700px; margin: -350px 0 0 -350px; opacity: .35; }
+  .hx-floor { left: -30%; right: -30%; height: 26vh; -webkit-mask: none; mask: none; }
+  .hx-dots { opacity: .3; }
+}
+@media (prefers-reduced-motion: reduce) { .hx-rings::before, .hx-floor i { animation: none; } .hx { transition: none; } }
+@media print { .hx { display: none; } }
+.project-category-badge { border-color: rgba(94, 235, 255, .3); }
