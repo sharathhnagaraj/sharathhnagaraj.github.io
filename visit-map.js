@@ -158,7 +158,8 @@
     accrue();
     cur = id;
     seq.push({ id, t: now() });
-    if (bar && id !== 'hero') bar.classList.add('is-on');
+    // floating (desktop): off again at the top, where it would sit on the hero buttons. Docked in the nav (phones): stays on.
+    if (bar) { if (id !== 'hero') bar.classList.add('is-on'); else if (!bar.closest('.nav-tools')) bar.classList.remove('is-on'); }
     renderBar();
   }
 

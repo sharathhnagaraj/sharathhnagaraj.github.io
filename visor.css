@@ -237,7 +237,7 @@ html:not(.shary-voice) .vz-tele li:has(> [data-v="voice"]) { visibility: hidden;
 .hd-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: min(340px, calc(100vw - 40px)); }
 .hd-feed li {
   display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 8px; border-radius: 3px;
-  background: rgba(2, 8, 16, .66); border-right: 2px solid var(--hud-soft, rgba(94, 235, 255, .55));
+  background: rgba(2, 8, 16, .92); border-right: 2px solid var(--hud-soft, rgba(94, 235, 255, .55));
   font: 500 .6rem/1.35 var(--mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: rgba(160, 214, 232, .85);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: feed-in .25s ease both; transition: opacity .5s, transform .5s;
 }
@@ -270,8 +270,8 @@ html:not(.shary-voice) .vz-tele li:has(> [data-v="voice"]) { visibility: hidden;
 html.shary-tour .vz-rim { stroke: rgba(255, 181, 71, .7); }
 html.shary-tour .hd-orb { box-shadow: 0 0 30px rgba(255, 181, 71, .45), inset 0 0 18px rgba(255, 181, 71, .2); }
 @media (max-width: 767px) {
-  .hd-feed li:not(:last-child) { display: none; }
-  .hd-feed li { background: rgba(2, 8, 16, .94); }
+  .hd-feed { display: none; }
+  .hd-whisper { max-width: min(230px, calc(100vw - 110px)); }
   .sc-tag { right: auto; left: 0; max-width: calc(100vw - 40px); }
 }
 @media (prefers-reduced-motion: reduce) { .hd-feed li, .hd-feed .f-dot { animation: none; } .sh-call i { transition: none; } }

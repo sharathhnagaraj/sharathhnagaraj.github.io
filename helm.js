@@ -1046,7 +1046,12 @@
     // The panel stays shut: the page leads with keywords, and Shary waits to be asked.
     setChips(NEXT.start());
     log.insertAdjacentHTML('beforeend', `<div class="hd-msg ai">${s}</div>`);
-    whisper(v ? `${v} team: I'm Shary. Tap here for a one-minute tour.` : `I'm Shary. Tap here and I'll show you around${SR ? ', or say “Shary, tour”' : ''}.`, 9000, () => tourStart('greeting'));
+    const hello = () => whisper(v ? `${v} team: I'm Shary. Tap here for a one-minute tour.` : small() ? 'I\'m Shary. Tap for a one-minute tour.' : `I'm Shary. Tap here and I'll show you around${SR ? ', or say “Shary, tour”' : ''}.`, small() ? 6500 : 9000, () => tourStart('greeting'));
+    // phones: the bubble would sit on the hero buttons, so it waits until the visitor first scrolls past the top
+    if (small() && (st.section || 'hero') === 'hero') {
+      const once = (e) => { if (e.detail && e.detail.id !== 'hero') { document.removeEventListener('shn:section', once); setTimeout(hello, 900); } };
+      document.addEventListener('shn:section', once);
+    } else hello();
     bootFeed();
   }
   function booted() { st.bootDone = true; maybeStart(); }

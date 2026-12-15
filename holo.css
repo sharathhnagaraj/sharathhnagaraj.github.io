@@ -151,3 +151,20 @@ main > section[data-name] { counter-increment: hx-sec; }
 @media (prefers-reduced-motion: reduce) { .hx-rings::before, .hx-floor i { animation: none; } .hx { transition: none; } }
 @media print { .hx { display: none; } }
 .project-category-badge { border-color: rgba(94, 235, 255, .3); }
+
+/* agent map: the ring outlines are decoration; only the dots take the pointer (rings used to block 30 of 36 dots) */
+.agent-ring { pointer-events: none; }
+.agent-dot { pointer-events: auto; }
+
+/* X-ray has its own labels: Shary steps back while it is on */
+html.xray .sh-call { display: none; }
+
+/* phone menu: fully solid, so the hero name never shows through the links */
+@media (max-width: 900px) {
+  .nav-links { background: rgb(3, 12, 22); border-color: rgba(94, 235, 255, .16); box-shadow: 0 24px 60px rgba(0, 0, 0, .7); }
+  .navbar { background: rgba(3, 14, 24, .72); }
+}
+/* phones: the section target brackets would land on card text, so they stay off */
+@media (max-width: 767px) { .helm-lock { display: none !important; } }
+/* keyboard users see where they are on skill chips and keyword tags too */
+.chip:focus-visible, .tech-tag:focus-visible, button.chip:focus-visible, button.tech-tag:focus-visible { outline: 2px solid #5EEBFF; outline-offset: 2px; }
