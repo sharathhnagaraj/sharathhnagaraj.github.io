@@ -909,9 +909,9 @@
       uOrder: { value: 0 },
       uGroupT: { value: 1 },
       uOrderColor: { value: new THREE.Color('#22D3EE') },
-      uColorA: { value: new THREE.Color('#6366F1') },
+      uColorA: { value: new THREE.Color('#0EA5E9') },
       uColorB: { value: new THREE.Color('#22D3EE') },
-      uColorC: { value: new THREE.Color('#EC4899') },
+      uColorC: { value: new THREE.Color('#FFB547') },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -1023,7 +1023,7 @@
     const coreMat = new THREE.LineBasicMaterial({ color: 0x818CF8, transparent: true, opacity: 0.5, blending: add, depthWrite: false });
     const core = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(1.05, 1)), coreMat);
     halo.add(core);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(165,180,252,0.9)', 'rgba(99,102,241,0.35)'), blending: add, transparent: true, depthWrite: false }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture('rgba(165, 243, 252,0.9)', 'rgba(14, 165, 233,0.35)'), blending: add, transparent: true, depthWrite: false }));
     glow.scale.set(4.2, 4.2, 1);
     halo.add(glow);
 
@@ -1128,21 +1128,21 @@
     /* ----- per-section scene settings ----- */
     const STORY = { x: 2.6, my: 1.55, ms: 0.56, mop: 0.95, op: 0.95, face: true, halo: 0, radial: 0, rotX: 0 };
     const SCENES = {
-      hero:       { shape: 'chaos',   x: 2.4,  y: 0,    s: 1,    rotX: 0.1,  op: 1,    mop: 0.5, my: 0.3, radial: 0, halo: 0, spin: 0.12, order: 1, colors: ['#F59E0B', '#F43F5E', '#818CF8'] },
+      hero:       { shape: 'chaos',   x: 2.4,  y: 0,    s: 1,    rotX: 0.1,  op: 1,    mop: 0.5, my: 0.3, radial: 0, halo: 0, spin: 0.12, order: 1, colors: ['#F59E0B', '#FB7185', '#38BDF8'] },
       spaghetti:  Object.assign({}, STORY, { shape: 'spaghetti', s: 0.85, face: false, rotX: 0.2, spin: 0.15, colors: ['#F59E0B', '#FB7185', '#22D3EE'] }),
-      waffle:     Object.assign({}, STORY, { shape: 'waffle',   x: -2.7, s: 0.9, colors: ['#F59E0B', '#22D3EE', '#A78BFA'] }),
-      fishbone:   Object.assign({}, STORY, { shape: 'fishbone', x: 2.5, s: 0.82, colors: ['#818CF8', '#F43F5E', '#FBBF24'] }),
-      lanes:      Object.assign({}, STORY, { shape: 'lanes',    x: -2.6, s: 0.85, colors: ['#F59E0B', '#22D3EE', '#A78BFA'] }),
-      tree:       Object.assign({}, STORY, { shape: 'tree',     x: 2.5, s: 0.82, colors: ['#6366F1', '#22D3EE', '#F472B6'] }),
-      pipeline:   Object.assign({}, STORY, { shape: 'pipeline', x: -2.4, s: 0.85, colors: ['#6366F1', '#22D3EE', '#F472B6'] }),
+      waffle:     Object.assign({}, STORY, { shape: 'waffle',   x: -2.7, s: 0.9, colors: ['#F59E0B', '#22D3EE', '#67E8F9'] }),
+      fishbone:   Object.assign({}, STORY, { shape: 'fishbone', x: 2.5, s: 0.82, colors: ['#38BDF8', '#FB7185', '#FBBF24'] }),
+      lanes:      Object.assign({}, STORY, { shape: 'lanes',    x: -2.6, s: 0.85, colors: ['#F59E0B', '#22D3EE', '#67E8F9'] }),
+      tree:       Object.assign({}, STORY, { shape: 'tree',     x: 2.5, s: 0.82, colors: ['#0EA5E9', '#22D3EE', '#FB923C'] }),
+      pipeline:   Object.assign({}, STORY, { shape: 'pipeline', x: -2.4, s: 0.85, colors: ['#0EA5E9', '#22D3EE', '#FB923C'] }),
       impact:     { shape: 'bars',    x: 0,    y: -0.2, s: 0.95, rotX: 0.35, op: 0.6,  radial: 0, halo: 0, spin: 0.7, colors: ['#10B981', '#22D3EE', '#FBBF24'] },
-      experience: { shape: 'helix',   x: 3.4,  y: 0,    s: 0.95, rotX: 0.1,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#8B5CF6', '#22D3EE', '#F472B6'] },
-      projects:   { shape: 'wave',    x: 0,    y: -1.4, s: 1,    rotX: 0.55, op: 0.6,  radial: 0, halo: 0, spin: 0.3, colors: ['#6366F1', '#EC4899', '#22D3EE'] },
-      builds:     { shape: 'rings',   x: -2.9, y: 0.3,  s: 0.8,  rotX: 1.15, op: 0.32, radial: 0, halo: 0, spin: 0.2, colors: ['#6366F1', '#FBBF24', '#22D3EE'] },
-      skills:     { shape: 'galaxy',  x: 0,    y: 0,    s: 1.1,  rotX: 0.9,  op: 0.7,  radial: 1, halo: 0, spin: 1,   colors: ['#F0ABFC', '#6366F1', '#22D3EE'] },
-      education:  { shape: 'torus',   x: -3.2, y: 0,    s: 0.9,  rotX: 1.1,  op: 0.7,  radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#6366F1', '#FBBF24'] },
-      fit:        { shape: 'lattice', x: 3.3,  y: 0,    s: 0.9,  rotX: 0.45, op: 0.6,  radial: 0, halo: 0, spin: 0.6, colors: ['#A78BFA', '#22D3EE', '#F472B6'] },
-      contact:    { shape: 'sphere',  x: 0,    y: 0.2,  s: 1.15, rotX: 0.15, op: 0.55, radial: 0, halo: 1, spin: 1,   colors: ['#6366F1', '#22D3EE', '#EC4899'] },
+      experience: { shape: 'helix',   x: 3.4,  y: 0,    s: 0.95, rotX: 0.1,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#22D3EE', '#FB923C'] },
+      projects:   { shape: 'wave',    x: 0,    y: -1.4, s: 1,    rotX: 0.55, op: 0.6,  radial: 0, halo: 0, spin: 0.3, colors: ['#0EA5E9', '#FFB547', '#22D3EE'] },
+      builds:     { shape: 'rings',   x: -2.9, y: 0.3,  s: 0.8,  rotX: 1.15, op: 0.32, radial: 0, halo: 0, spin: 0.2, colors: ['#0EA5E9', '#FBBF24', '#22D3EE'] },
+      skills:     { shape: 'galaxy',  x: 0,    y: 0,    s: 1.1,  rotX: 0.9,  op: 0.7,  radial: 1, halo: 0, spin: 1,   colors: ['#FDE68A', '#0EA5E9', '#22D3EE'] },
+      education:  { shape: 'torus',   x: -3.2, y: 0,    s: 0.9,  rotX: 1.1,  op: 0.7,  radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#0EA5E9', '#FBBF24'] },
+      fit:        { shape: 'lattice', x: 3.3,  y: 0,    s: 0.9,  rotX: 0.45, op: 0.6,  radial: 0, halo: 0, spin: 0.6, colors: ['#67E8F9', '#22D3EE', '#FB923C'] },
+      contact:    { shape: 'sphere',  x: 0,    y: 0.2,  s: 1.15, rotX: 0.15, op: 0.55, radial: 0, halo: 1, spin: 1,   colors: ['#0EA5E9', '#22D3EE', '#FFB547'] },
     };
 
     let currentId = null;
@@ -1614,7 +1614,7 @@
     const l1 = $('.hero-name .name-line:first-child');
     const l2 = $('.hero-name .name-line:last-child');
     if (!name || !l1 || !l2 || reduceMotion) return;
-    const shades = ['#a5b4fc', '#8f9cf9', '#818cf8', '#6f6ff3', '#6366f1', '#5850e6', '#4f46e5', '#4338ca', '#3b32b5', '#3730a3'];
+    const shades = ['#cffafe', '#a5f3fc', '#67e8f9', '#38bdf8', '#0ea5e9', '#0284c7', '#0369a1', '#075985', '#0c4a6e', '#083344'];
     const st = { x: 0, y: 0 };
     let lastKey = '';
     tickers.push((dt, t) => {
@@ -1631,7 +1631,7 @@
       const dy = 0.75 + st.y * 0.75;
       let s = '';
       for (let i = 1; i <= shades.length; i++) s += `${(dx * i).toFixed(2)}px ${(dy * i).toFixed(2)}px 0 ${shades[i - 1]},`;
-      s += `${(dx * 18).toFixed(1)}px ${(dy * 22).toFixed(1)}px 40px rgba(99,102,241,.45)`;
+      s += `${(dx * 18).toFixed(1)}px ${(dy * 22).toFixed(1)}px 40px rgba(14, 165, 233,.45)`;
       l1.style.textShadow = s;
       const ox = (dx * 1.4).toFixed(2), oy = (dy * 1.4).toFixed(2);
       l2.style.filter = `drop-shadow(${ox}px ${oy}px 0 #3b2f8f) drop-shadow(${ox}px ${oy}px 0 #2e2672) drop-shadow(${ox}px ${oy}px 0 #221c58)`;

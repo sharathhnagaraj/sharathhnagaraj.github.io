@@ -3,7 +3,7 @@
    ===================================================================== */
 :root {
   --amber: #F59E0B;
-  --rose: #F43F5E;
+  --rose: #FB7185;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -69,13 +69,13 @@ button.btn { font: inherit; cursor: pointer; }
 .chapter .container { display: flex; }
 .chapter--right .container { justify-content: flex-end; }
 .chapter-card {
-  --tone-a: #F59E0B; --tone-b: #22D3EE; --tone-c: #A78BFA;
+  --tone-a: #F59E0B; --tone-b: #22D3EE; --tone-c: #67E8F9;
   width: min(480px, 100%); padding: 34px 34px 30px; border-radius: 26px; position: relative;
   background: linear-gradient(160deg, rgba(14, 12, 36, .78), rgba(8, 6, 22, .6));
   border: 1px solid var(--border); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 40px 90px -40px rgba(0, 0, 0, .9);
 }
-.chapter { --tone-a: #F59E0B; --tone-b: #22D3EE; --tone-c: #A78BFA; }
+.chapter { --tone-a: #F59E0B; --tone-b: #22D3EE; --tone-c: #67E8F9; }
 .chapter .chapter-card { --tone-a: inherit; --tone-b: inherit; --tone-c: inherit; }
 .chapter-intro { font-size: 1.02rem; color: #e6e4ff; margin-bottom: 22px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
 .chapter-step { display: block; font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
@@ -146,10 +146,10 @@ button.btn { font: inherit; cursor: pointer; }
 .agent-dot:hover, .agent-dot.is-on { transform: scale(1.7); box-shadow: 0 0 0 3px rgba(255, 255, 255, .18), 0 0 18px var(--c); }
 .agent-dot.is-planned { background: transparent; border: 1.5px dashed var(--c); box-shadow: none; }
 .agent-dot.is-human { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: #FBBF24; box-shadow: 0 0 18px #FBBF24; }
-.agent-dot.is-chief { width: 16px; height: 16px; margin: -8px 0 0 -8px; background: #C4B5FD; box-shadow: 0 0 18px #A78BFA; }
+.agent-dot.is-chief { width: 16px; height: 16px; margin: -8px 0 0 -8px; background: #FDE68A; box-shadow: 0 0 18px #FFB547; }
 .agent-orbit { position: absolute; inset: -4%; border-radius: 50%; animation: ringSpin 40s linear infinite; pointer-events: none; }
 .agents-map:hover .agent-orbit, .agents-map.is-still .agent-orbit { animation-play-state: paused; }
-.agent-dot.is-dragon { left: 85%; top: 8%; width: 22px; height: 22px; margin: -11px 0 0 -11px; background: transparent; box-shadow: none; color: #F43F5E; font-size: 18px; line-height: 22px; pointer-events: auto; text-shadow: 0 0 14px #F43F5E; }
+.agent-dot.is-dragon { left: 85%; top: 8%; width: 22px; height: 22px; margin: -11px 0 0 -11px; background: transparent; box-shadow: none; color: #FB7185; font-size: 18px; line-height: 22px; pointer-events: auto; text-shadow: 0 0 14px #FB7185; }
 .agents-hint { text-align: center; color: var(--dim); font-size: .76rem; margin-top: 10px; }
 .agents-count { font-size: .95rem; color: var(--muted); }
 .agents-count b { font-family: 'Space Grotesk', sans-serif; font-size: 1.6rem; color: #fff; margin-right: 2px; }

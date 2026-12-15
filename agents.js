@@ -5,7 +5,7 @@
 */
 (() => {
   'use strict';
-  const RING_COLORS = ['#FBBF24', '#A78BFA', '#F43F5E', '#22D3EE', '#94A3B8', '#818CF8', '#34D399', '#F472B6'];
+  const RING_COLORS = ['#FBBF24', '#67E8F9', '#FB7185', '#22D3EE', '#94A3B8', '#38BDF8', '#34D399', '#FB923C'];
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   document.addEventListener('shn:rendered', async (ev) => {

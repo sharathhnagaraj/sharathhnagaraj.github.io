@@ -1,0 +1,551 @@
+/*
+  Helm: the page as a heads-up display, with Shary (Sharath's AI system) as the assistant in front of you.
+
+  - Boot: a short power-up, once per browser session. Any key, click, scroll or touch skips it.
+    Reduced-motion visitors never see it. ?boot=1 forces it, ?boot=0 skips it.
+  - Frame: corner brackets, live telemetry (local time, target section, depth), and a reticle cursor that names what it's over.
+  - Lock-on: each section gets target brackets as it arrives.
+  - Assistant: answers only from content.json and fit.json. No server, no API, no language model.
+    What a visitor types never leaves the browser; analytics get the intent name only.
+  - Voice: off by default. When on, it uses the browser's own speech synthesis.
+*/
+(() => {
+  'use strict';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(pointer: fine)').matches;
+  const small = () => innerWidth < 768;
+  const params = new URLSearchParams(location.search);
+  const $ = (s, r = document) => r.querySelector(s);
+  const store = {
+    get: (k, s) => { try { return (s ? sessionStorage : localStorage).getItem(k); } catch (e) { return null; } },
+    set: (k, v, s) => { try { (s ? sessionStorage : localStorage).setItem(k, v); } catch (e) { /* private mode */ } },
+  };
+
+  let SHN = null, D = null, FIT = null;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const st = { voice: store.get('shn_voice') === '1', open: false, pinned: false, typing: 0, seen: new Set(), section: 'hero', booted: false };
+  const track = (ev, props) => { if (SHN && SHN.A) SHN.A.track(ev, props); };
+
+  /* ---------- small sound + voice (both behind the one Voice toggle) ---------- */
+  let actx = null, voice = null;
+  function blip(f = 880, ms = 40, vol = 0.025) {
+    if (!st.voice || !actx) return;
+    try {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + ms / 1000);
+      o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000 + 0.02);
+    } catch (e) { /* audio unavailable */ }
+  }
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const vs = speechSynthesis.getVoices();
+    const prefs = [/^Daniel/i, /Google UK English Male/i, /Arthur/i, /Oliver/i, /en-GB/i, /^en/i];
+    for (const re of prefs) { const v = vs.find((x) => re.test(x.name) || re.test(x.lang)); if (v) return v; }
+    return null;
+  }
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => { voice = pickVoice(); });
+  function speak(text) {
+    if (!st.voice || !('speechSynthesis' in window) || !text) return;
+    speechSynthesis.cancel();
+    const said = text.replace(/~/g, 'about ').replace(/\$(\d[\d,.]*)\s*M\b/g, '$1 million dollars').replace(/(\d[\d,.]*)\s*M\+/g, '$1 million plus').replace(/ · /g, '. ').replace(/\bCV\b/g, 'C.V.');
+    const u = new SpeechSynthesisUtterance(said);
+    voice = voice || pickVoice();
+    if (voice) u.voice = voice;
+    u.lang = (voice && voice.lang) || 'en-GB'; u.rate = 1.04; u.pitch = 0.92;
+    u.onstart = () => dock && dock.classList.add('is-speaking');
+    u.onend = u.onerror = () => dock && dock.classList.remove('is-speaking');
+    speechSynthesis.speak(u);
+  }
+
+  /* ---------- boot ---------- */
+  const forceBoot = params.get('boot') === '1';
+  const wantBoot = forceBoot || (!reduce && params.get('boot') !== '0' && !store.get('shn_booted', true));
+  const visitorName = () => {
+    const hi = (params.get('hi') || '').replace(/[^A-Za-z0-9 &.-]/g, '').trim().slice(0, 30);
+    return hi && SHN && SHN.A.ref() ? hi : '';
+  };
+  function ringsSvg(cls) {
+    let ticks = '';
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2, r1 = i % 5 ? 84 : 80, r2 = 88;
+      ticks += `<line x1="${(100 + Math.cos(a) * r1).toFixed(1)}" y1="${(100 + Math.sin(a) * r1).toFixed(1)}" x2="${(100 + Math.cos(a) * r2).toFixed(1)}" y2="${(100 + Math.sin(a) * r2).toFixed(1)}"/>`;
+    }
+    return `<svg class="${cls}" viewBox="0 0 200 200" aria-hidden="true">
+      <g class="r-ticks">${ticks}</g>
+      <circle class="r-dash" cx="100" cy="100" r="72"/>
+      <circle class="r-arc" cx="100" cy="100" r="60"/>
+      <circle class="r-arc2" cx="100" cy="100" r="48"/>
+      <circle class="r-core" cx="100" cy="100" r="30"/>
+    </svg>`;
+  }
+  let boot = null;
+  function startBoot() {
+    boot = document.createElement('div');
+    boot.className = 'helm-boot';
+    boot.setAttribute('aria-hidden', 'true');
+    boot.innerHTML = `${ringsSvg('hb-rings')}<div class="hb-core-label">SHARY</div>
+      <ol class="hb-log"></ol><p class="hb-skip">Press any key to skip</p>`;
+    document.body.appendChild(boot);
+    document.documentElement.classList.add('helm-booting');
+    const lines = [
+      ['Assistant interface', 'online'],
+      ['Linking content.json', 'ok'],
+      ['Agents on watch', '30+'],
+      ['Every number labelled', 'ok'],
+      ['Visitor', 'authorised'],
+    ];
+    const log = $('.hb-log', boot);
+    const timers = [];
+    lines.forEach(([k, v], i) => timers.push(setTimeout(() => {
+      if (i === 4 && visitorName()) v = visitorName() + ' team';
+      log.insertAdjacentHTML('beforeend', `<li><span>${esc(k)}</span><i></i><b>${esc(v)}</b></li>`);
+      blip(660 + i * 90, 30);
+    }, 180 + i * 190)));
+    timers.push(setTimeout(() => finishBoot(false), 1500));
+    const skip = (e) => { if (e.type === 'keydown' && (e.metaKey || e.ctrlKey)) return; finishBoot(true); };
+    ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, skip, { once: true, passive: true }));
+    boot._cleanup = () => { timers.forEach(clearTimeout); ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach((t) => removeEventListener(t, skip)); };
+  }
+  function finishBoot(skipped) {
+    if (!boot || boot._done) return;
+    boot._done = true;
+    boot._cleanup();
+    store.set('shn_booted', '1', true);
+    track(skipped ? 'boot_skipped' : 'boot_done');
+    // The rings fly into the assistant orb: the HUD "docks" in front of the visitor.
+    const rings = $('.hb-rings', boot);
+    const orb = dock && $('.hd-orb', dock);
+    if (orb && rings) {
+      const a = rings.getBoundingClientRect(), b = orb.getBoundingClientRect();
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      rings.style.transform = `translate(${dx}px, ${dy}px) scale(${(b.width / a.width).toFixed(3)})`;
+    }
+    boot.classList.add('is-out');
+    document.documentElement.classList.remove('helm-booting');
+    setTimeout(() => { boot.remove(); boot = null; booted(); }, skipped ? 380 : 620);
+  }
+
+  /* ---------- frame ---------- */
+  let frame = null, lock = null, reticle = null;
+  function makeFrame() {
+    frame = document.createElement('div');
+    frame.className = 'helm-frame';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.innerHTML = `<i class="hf-c tl"></i><i class="hf-c tr"></i><i class="hf-c bl"></i><i class="hf-c br"></i>
+      <div class="hf-ruler"></div>
+      <div class="hf-tele"><span class="hf-dot"></span><b>SHARY</b><span>online</span><em>·</em><span data-t="clock">--:--:--</span><em>·</em><span>target</span><b data-t="sec">01 Home</b><em>·</em><span>depth</span><b data-t="depth">000%</b></div>
+      <div class="hf-scan"></div>`;
+    document.body.appendChild(frame);
+    lock = document.createElement('div');
+    lock.className = 'helm-lock';
+    lock.setAttribute('aria-hidden', 'true');
+    lock.innerHTML = '<i></i><i></i><i></i><i></i><span class="hl-label"></span>';
+    document.body.appendChild(lock);
+    const clock = $('[data-t="clock"]', frame);
+    const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); };
+    tick(); setInterval(tick, 1000);
+    const depth = $('[data-t="depth"]', frame);
+    let raf = 0;
+    addEventListener('scroll', () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const max = document.documentElement.scrollHeight - innerHeight;
+        const p = max > 0 ? Math.round((scrollY / max) * 100) : 0;
+        depth.textContent = String(p).padStart(3, '0') + '%';
+        frame.style.setProperty('--sy', (scrollY * 0.35).toFixed(0) + 'px');
+        if (!st.pinned && st.open && scrollY > innerHeight * 0.6 && document.activeElement !== input) setOpen(false, 'scroll');
+      });
+    }, { passive: true });
+    if (fine) {
+      reticle = document.createElement('div');
+      reticle.className = 'helm-reticle';
+      reticle.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(reticle);
+      const HOVER = 'a, button, .chip, .glass-card, .agent-dot, input, textarea';
+      let moved = false;
+      addEventListener('pointermove', (e) => { moved = true; reticle.style.transform = `translate3d(${e.clientX + 26}px, ${e.clientY + 14}px, 0)`; }, { passive: true });
+      document.addEventListener('pointerover', (e) => {
+        const el = moved && e.target.closest && e.target.closest(HOVER);
+        if (!el) { reticle.classList.remove('is-on'); return; }
+        let t = el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.value || '';
+        t = t.replace(/\s+/g, ' ').trim();
+        if (el.matches('input, textarea')) t = 'Input';
+        if (el.matches('.glass-card') && !el.matches('a, button')) t = (el.querySelector('h3, h4, .contact-label') || {}).innerText || 'Scan';
+        reticle.textContent = (t.length > 26 ? t.slice(0, 25) + '…' : t) || 'Select';
+        reticle.classList.add('is-on');
+      });
+    }
+  }
+  function lockOn(sec) {
+    if (!lock || reduce) return;
+    const h = sec.querySelector('.chapter-title, .section-title, h2, h1');
+    if (!h) return;
+    const r = h.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight || r.width === 0) return;
+    const pad = 12;
+    Object.assign(lock.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+    const idx = [...document.querySelectorAll('main > section')].indexOf(sec) + 1;
+    $('.hl-label', lock).textContent = `Target ${String(idx).padStart(2, '0')} · ${sec.dataset.name || sec.id}`;
+    lock.classList.remove('is-on'); void lock.offsetWidth; lock.classList.add('is-on');
+    blip(1180, 30, 0.018);
+    clearTimeout(lock._t); lock._t = setTimeout(() => lock.classList.remove('is-on'), 1500);
+  }
+
+  /* ---------- assistant dock ---------- */
+  let dock = null, log = null, chips = null, input = null, whisperEl = null;
+  const ICON_SPK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path class="w1" d="M15.5 8.5a5 5 0 010 7"/><path class="w2" d="M19 5a10 10 0 010 14"/></svg>';
+  function makeDock() {
+    dock = document.createElement('section');
+    dock.className = 'helm-dock';
+    dock.setAttribute('aria-label', 'Shary, the assistant on this page');
+    dock.innerHTML = `
+      <div class="hd-panel" id="hdPanel">
+        <header class="hd-head">
+          <span class="hd-title"><b>SHARY</b><span>Sharath's AI system · answers from this page only</span></span>
+          <button type="button" class="hd-btn hd-voice" aria-pressed="${st.voice}" title="Voice on or off">${ICON_SPK}<span class="sr-only">Voice</span></button>
+          <button type="button" class="hd-btn hd-min" aria-label="Minimise the assistant">–</button>
+        </header>
+        <div class="hd-log" role="log" aria-live="polite"></div>
+        <div class="hd-chips"></div>
+        <form class="hd-form" autocomplete="off">
+          <label class="sr-only" for="hdInput">Ask Shary about Sharath</label>
+          <span class="hd-prompt" aria-hidden="true">›</span>
+          <input id="hdInput" type="text" maxlength="4000" placeholder="Ask about his work, a skill, or a number">
+          <kbd class="hd-kbd" aria-hidden="true">/</kbd>
+          <button type="submit" class="hd-send" aria-label="Ask">↵</button>
+        </form>
+      </div>
+      <p class="hd-whisper" aria-hidden="true"></p>
+      <button type="button" class="hd-orb" aria-controls="hdPanel" aria-expanded="false" aria-label="Talk to Shary, the assistant">${ringsSvg('hd-rings')}</button>`;
+    document.body.appendChild(dock);
+    log = $('.hd-log', dock); chips = $('.hd-chips', dock); input = $('#hdInput', dock); whisperEl = $('.hd-whisper', dock);
+    $('.hd-orb', dock).addEventListener('click', () => { setOpen(!st.open, 'orb'); if (st.open) { st.pinned = true; if (fine) input.focus({ preventScroll: true }); } });
+    $('.hd-min', dock).addEventListener('click', () => setOpen(false, 'min'));
+    $('.hd-voice', dock).addEventListener('click', () => setVoice(!st.voice));
+    $('.hd-form', dock).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      ask(q, 'typed');
+    });
+    chips.addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) ask(b.dataset.q, 'chip', b.textContent); });
+    log.addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (b) ask(b.dataset.q, 'chip', b.textContent); });
+    dock.addEventListener('pointerenter', () => { st.pinned = true; });
+    document.addEventListener('keydown', (e) => {
+      const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
+      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) { e.preventDefault(); setOpen(true, 'key'); st.pinned = true; input.focus({ preventScroll: true }); }
+      if (e.key === 'Escape' && st.open && dock.contains(document.activeElement)) { setOpen(false, 'esc'); $('.hd-orb', dock).focus(); }
+    });
+  }
+  function setOpen(v, why) {
+    if (!dock || v === st.open) return;
+    st.open = v;
+    dock.classList.toggle('is-open', v);
+    $('.hd-orb', dock).setAttribute('aria-expanded', String(v));
+    if (v) { whisperEl.classList.remove('is-on'); track('assistant_opened', { via: why }); }
+  }
+  function setVoice(v) {
+    st.voice = v;
+    store.set('shn_voice', v ? '1' : '0');
+    $('.hd-voice', dock).setAttribute('aria-pressed', String(v));
+    track('assistant_voice', { on: v });
+    if (v) {
+      try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+      blip(990, 60);
+      const last = log.querySelector('.hd-msg.ai:last-child');
+      speak(last ? last.innerText : 'Voice on.');
+    } else if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
+  function setChips(list) {
+    chips.innerHTML = (list || []).map(([label, q]) => `<button type="button" class="chip hd-chip" data-q="${esc(q || label)}">${esc(label)}</button>`).join('');
+  }
+  function trimLog() { while (log.children.length > 8) log.firstElementChild.remove(); }
+  function userSays(text) {
+    log.insertAdjacentHTML('beforeend', `<p class="hd-msg me">${esc(text.length > 140 ? text.slice(0, 139) + '…' : text)}</p>`);
+    trimLog();
+  }
+  function aiSays(html, next) {
+    const el = document.createElement('div');
+    el.className = 'hd-msg ai';
+    log.appendChild(el); trimLog();
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const plain = tmp.innerText || tmp.textContent || '';
+    speak(plain);
+    clearInterval(st.typing);
+    dock.classList.add('is-thinking');
+    const done = () => { el.innerHTML = html; dock.classList.remove('is-thinking'); setChips(next); log.scrollTop = log.scrollHeight; };
+    if (reduce || plain.length > 420) { done(); return; }
+    let i = 0;
+    st.typing = setInterval(() => {
+      i += 3;
+      el.textContent = plain.slice(0, i);
+      log.scrollTop = log.scrollHeight;
+      if (i >= plain.length) { clearInterval(st.typing); done(); }
+    }, 16);
+  }
+  function whisper(text) {
+    if (!whisperEl || st.open || !text) return;
+    whisperEl.textContent = text;
+    whisperEl.classList.remove('is-on'); void whisperEl.offsetWidth; whisperEl.classList.add('is-on');
+    clearTimeout(whisperEl._t); whisperEl._t = setTimeout(() => whisperEl.classList.remove('is-on'), 4200);
+    if (st.voice && !(window.speechSynthesis && speechSynthesis.speaking)) speak(text);
+  }
+
+  /* ---------- knowledge: everything comes from content.json / fit.json ---------- */
+  const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[/^\d+$/.test(k) ? Number(k) : k]), o);
+  const num = (m) => `${m.prefix || ''}${Number(m.value).toLocaleString('en-US')}${m.suffix || ''}`;
+  const kindOf = (k) => (D.claimKinds && D.claimKinds[k]) || { label: k, text: '' };
+  const go = (sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); };
+  // When Shary takes you somewhere, it doesn't also narrate that section.
+  const goSoon = (sel) => { const el = document.querySelector(sel), sec = el && el.closest('section'); if (sec) st.seen.add(sec.id); setTimeout(() => go(sel), 350); };
+  const hasFit = () => !!document.getElementById('fit');
+  const NEXT = {
+    start: () => hasFit()
+      ? [['30-second version', 'quick version'], ['Check my job description', 'fit check'], ['His best work', 'best work'], ['Get his CV', 'cv']]
+      : [['What does he do?', 'about'], ['His best work', 'best work'], ['How was this built?', 'how was this built'], ['Get his CV', 'cv']],
+    afterAbout: [['His best work', 'best work'], ['How does he work?', 'method'], ['Does he know SQL?', 'does he know SQL']],
+    afterImpact: [['Show the case studies', 'projects'], ['How does he work?', 'method'], ['Get his CV', 'cv']],
+    afterBuilt: [['X-ray this page', 'xray'], ['Meet the agents', 'agents'], ['His best work', 'best work']],
+    help: [['His best work', 'best work'], ['Does he know Power BI?', 'does he know power bi'], ['How does he work?', 'method'], ['Contact', 'contact']],
+  };
+
+  async function loadFit() {
+    if (FIT) return FIT;
+    try { const r = await fetch('fit.json', { cache: 'no-cache' }); FIT = await r.json(); } catch (e) { FIT = { skills: [] }; }
+    FIT.skills.forEach((s) => { s._re = s.patterns.map((p) => { try { return new RegExp(p, 'i'); } catch (e) { return null; } }).filter(Boolean); });
+    return FIT;
+  }
+  function evidenceText(path) {
+    const v = get(D, path);
+    if (v == null) return '';
+    if (typeof v === 'string') return v;
+    if (Array.isArray(v)) return 'Tools used: ' + v.join(', ');
+    if (v.role && v.company) return `${v.role}, ${v.company}`;
+    if (v.result && v.title) return `${v.title}: ${v.result}`;
+    if (v.name && v.text) return `${v.name}: ${v.text}`;
+    if (v.degree) return `${v.degree}, ${v.school}`;
+    if (v.title && v.text) return `${v.title}: ${v.text}`;
+    return '';
+  }
+  function anchorFor(path) {
+    const [top, i] = path.split('.');
+    const n = Number(i);
+    const map = { experience: `#experience .timeline-item[data-idx="${n}"]`, projects: `#projects [data-idx="${n}"]`, builds: `#builds .build-card[data-idx="${n}"]`, education: `#education .edu-card[data-idx="${n}"]`, leadership: '#education', impact: `#impact [data-idx="${n}"]`, skills: '#skills' };
+    if (top === 'method') {
+      const step = Number(path.split('.')[2]);
+      const ch = ((D.story && D.story.chapters) || []).findIndex((c) => c.step === step);
+      return ch >= 0 ? `#story-${ch}` : '#story-0';
+    }
+    return map[top] || '#hero';
+  }
+  function skillHits(text) {
+    if (!FIT) return [];
+    return FIT.skills.filter((s) => s._re.some((re) => re.test(text)));
+  }
+  const clip = (t, n = 170) => (t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t);
+
+  const INTENTS = [
+    { id: 'private', re: /\b(phone|mobile|number to call|whats ?app|salary|ctc|pay|compensation|age|how old|address|notice period|availab\w*|relocat\w*|visa|married|religion|job ?hunt\w*)\b|\bopen to\b|\blooking for (a )?(new )?(job|role|opportunit)|\bnew (job|role|opportunit)|\bswitch(ing)? (jobs?|roles?|compan)/i,
+      run: () => ({ say: `That's one for Sharath directly. Email <a href="mailto:${esc(D.person.email)}">${esc(D.person.email)}</a>.`, next: [['Contact', 'contact'], ['Get his CV', 'cv']] }) },
+    { id: 'suit', re: /\b(jarvis|iron ?man|tony stark|suit ?up)\b/i,
+      run: () => { document.documentElement.classList.add('helm-max'); setTimeout(() => document.documentElement.classList.remove('helm-max'), 6000); return { say: 'Wrong assistant, but I\'ll take the compliment. Display at full power.', next: NEXT.start() }; } },
+    { id: 'greet', re: /^(hi|hello|hey|hiya|yo|good (morning|afternoon|evening)|namaste)\b[\s!.]*$/i,
+      run: () => ({ say: 'Hello. Ask me anything about Sharath\'s work. If it isn\'t on this page, I\'ll tell you so.', next: NEXT.start() }) },
+    { id: 'thanks', re: /^(thanks|thank you|thx|cheers|great|nice|cool|awesome)[\s!.]*$/i, run: () => ({ say: 'Anytime.', next: NEXT.start() }) },
+    { id: 'voice', re: /\b(voice|speak|talk to me|mute|unmute|sound)\b/i,
+      run: (q) => { const off = /\b(off|mute|stop|quiet)\b/i.test(q); setVoice(!off); return { say: off ? 'Voice off.' : 'Voice on.', next: NEXT.start() }; } },
+    { id: 'help', re: /\b(help|what can you do|commands|options|menu)\b|^\?$/i,
+      run: () => ({ say: 'Ask me about his roles, his numbers, any skill or tool, how he works, or how this page was built. I can also open his CV, X-ray the page, or take you anywhere on it. Press <kbd>/</kbd> any time.', next: NEXT.help }) },
+    { id: 'whoami', re: /\b(who|what) are you\b|\byour name\b|\bare you (an? )?(ai|bot|real|human)\b/i,
+      run: () => ({ say: `I'm Shary, the AI system Sharath built to run his own work: ${esc(agentCount())} agents. Here I answer only from this page's content, inside your browser. Nothing you type is sent anywhere.`, next: NEXT.afterBuilt }) },
+    { id: 'cv', re: /\b(cv|resume|résumé|download)\b/i,
+      run: () => { window.open('cv.html', '_blank', 'noopener'); track('cv_opened', { from: 'assistant' }); return { say: 'Opening his one-page CV in a new tab. If nothing opened, <a href="cv.html" target="_blank" rel="noopener">here it is</a>.', next: [['Contact', 'contact'], ['His best work', 'best work']] }; } },
+    { id: 'contact', re: /\b(contact|email|e-mail|mail|reach|linkedin|get in touch|message him|hire)\b/i,
+      run: () => { goSoon('#contact'); return { say: `Email <a href="mailto:${esc(D.person.email)}">${esc(D.person.email)}</a> or <a href="${esc(D.person.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>. Taking you to Contact.`, next: [['Get his CV', 'cv'], ['30-second version', 'quick version']] }; } },
+    { id: 'xray', re: /\b(x-?ray|under the hood|source|how (is|was) (this|the) (page|site) (built|made))\b/i,
+      run: () => { if (!document.documentElement.classList.contains('xray')) { const b = $('#xrayToggle'); if (b) b.click(); } return { say: 'X-ray on. Every block now shows where its words come from and what it tracks. Press X to turn it off.', next: NEXT.afterBuilt }; } },
+    { id: 'quick', re: /\b(30|thirty)[ -]?(second|sec)|quick version|tl;? ?dr|summary|short version|in brief|skim\b/i,
+      run: () => { const b = $('#skimOpen'); if (b) b.click(); return { say: 'Here\'s the 30-second version.', next: NEXT.start() }; } },
+    { id: 'fit', re: /\b(fit check|job description|\bjd\b|match (me|my|our)|fit for|right fit|check my|role fit)\b|^fit$/i,
+      run: () => {
+        if (hasFit()) { goSoon('#fit'); setTimeout(() => { const t = $('#fit textarea'); if (t) t.focus({ preventScroll: true }); }, 900); return { say: 'Paste the job description into the fit check. It stays in your browser. Or paste it here and I\'ll run it for you.', next: NEXT.start() }; }
+        return { say: 'Paste a job description here and I\'ll tell you which asks have evidence on this page and which don\'t.', next: [['Does he know SQL?', 'does he know SQL'], ['His best work', 'best work']] };
+      } },
+    { id: 'agents', re: /\b(agents?|shary|kingdom|ai system|multi-?agent|this (site|page)|how (is|was) (this|it) built|built this|who (built|made|runs))\b/i,
+      run: () => { goSoon('#builds'); return { say: `${esc(builtLine())} This page itself is plain files on GitHub Pages: no server, no API keys.`, next: NEXT.afterBuilt }; } },
+    { id: 'method', re: /\b(how does he work|method|approach|process|framework|how he (works|thinks|solves))\b/i,
+      run: () => { goSoon('#story-0'); const s = D.method.steps.map((x) => x.title); return { say: `Six steps, every time: ${s.map(esc).join(', ')}. Watch them play out as you scroll.`, next: NEXT.afterImpact }; } },
+    { id: 'impact', re: /\b(best work|impact|results?|numbers|achievements?|proof|accomplish|metrics|wins|outcomes?)\b/i,
+      run: () => {
+        goSoon('#impact');
+        const li = D.impact.map((m) => `<li><b>${esc(num(m))}</b> ${esc(m.title)} <span class="hd-kind k-${esc(m.kind)}">${esc(kindOf(m.kind).label)}</span></li>`).join('');
+        return { say: `Every number is labelled for what it is:<ul class="hd-list">${li}</ul>Projected means opportunity found, not money recovered.`, next: NEXT.afterImpact };
+      } },
+    { id: 'experience', re: /\b(experience|career|jobs?|roles?|worked|work history|employers?|companies|exxon|aditya|birla|abhi)\b/i,
+      run: () => {
+        goSoon('#experience');
+        const li = D.experience.map((x) => `<li><b>${esc(x.role)}</b>, ${esc(x.company)} <span>${esc(x.period)}</span></li>`).join('');
+        return { say: `${D.experience.length} roles, newest first:<ul class="hd-list">${li}</ul>`, next: [['Case studies', 'projects'], ['His best work', 'best work']] };
+      } },
+    { id: 'projects', re: /\b(projects?|case stud(y|ies)|portfolio pieces|examples?)\b/i,
+      run: () => {
+        goSoon('#projects');
+        return { say: `${D.projects.length} case studies, each with the problem, the approach and the result. Pick one:`, next: D.projects.map((p, i) => [p.title, 'project ' + (i + 1)]) };
+      } },
+    { id: 'project-n', re: /^project ([1-9])$/i,
+      run: (q) => {
+        const n = Number(q.match(/([1-9])/)[1]) - 1, p = D.projects[n];
+        if (!p) return null;
+        goSoon(`#projects [data-idx="${n}"]`);
+        return { say: `<b>${esc(p.title)}</b><br>${esc(p.problem)} ${esc(p.result)}`, next: [['Another case study', 'projects'], ['Get his CV', 'cv']] };
+      } },
+    { id: 'education', re: /\b(education|degree|mba|pgdm|college|university|studied|qualification|gim|rvce)\b/i,
+      run: () => { goSoon('#education'); const li = D.education.map((e) => `<li><b>${esc(e.degree)}</b>, ${esc(e.school)} <span>${esc(e.period)}</span></li>`).join(''); return { say: `<ul class="hd-list">${li}</ul>`, next: NEXT.afterAbout }; } },
+    { id: 'location', re: /\b(where (is he|does he live|based)|location|city|based in)\b/i,
+      run: () => ({ say: `Based in ${esc(D.person.location)}.`, next: NEXT.start() }) },
+  ];
+  const SKILLS_GENERAL = /\b(skills?|tool ?kit|tools|tech ?stack|stack|technolog(y|ies)|what can he do)\b/i;
+  const ABOUT = /\b(who is|about|introduce|tell me|what does he do|background|bio|sharath)\b|^about$/i;
+
+  // The builds copy is in Sharath's first person; Shary retells it in its own voice.
+  function builtLine() {
+    const t = (D.builds[0] && D.builds[0].text) || '';
+    const m = /^A team of (\S+) AI agents I designed and run every day(.*?)(?: It also keeps this site fresh\.)?$/.exec(t);
+    if (m) return `I'm one of ${m[1]} AI agents Sharath designed and runs every day${m[2]} We also keep this page fresh.`;
+    return `In his words: “${t}”`;
+  }
+  function agentCount() {
+    const t = (D.builds[0] && D.builds[0].text) || '';
+    const m = t.match(/(\d+\+?)\s*AI agents/i);
+    return m ? m[1] : '30+';
+  }
+
+  function about() {
+    const now = D.experience[0], before = D.experience.find((x, i) => i > 0 && !/intern/i.test(x.role));
+    let s = `<b>${esc(D.person.name)}</b>: ${esc(D.person.roles.join(' · '))}. Now ${esc(now.role)} at ${esc(now.company)}.`;
+    if (before) s += ` Before that, ${esc(before.role)} at ${esc(before.company)} (${esc(before.period)}).`;
+    s += ` He also builds AI agents. I'm one of them.`;
+    return { say: s, next: NEXT.afterAbout };
+  }
+
+  async function answer(q) {
+    const text = q.trim();
+    // A pasted job description: run the fit check (or a short version of it here).
+    if (text.length > 180) {
+      await loadFit();
+      if (hasFit()) {
+        const t = $('#fit textarea'), b = [...document.querySelectorAll('#fit button')].find((x) => /check/i.test(x.textContent));
+        if (t && b) { t.value = text; t.dispatchEvent(new Event('input', { bubbles: true })); b.click(); goSoon('#fit'); return { id: 'jd', say: 'Running the fit check on that. Results are on the page, and the text never leaves your browser.', next: NEXT.start() }; }
+      }
+      const hits = skillHits(text), has = hits.filter((s) => s.evidence.length), gaps = hits.filter((s) => !s.evidence.length);
+      if (!hits.length) return { id: 'jd', say: 'I don\'t recognise any asks in that text, so I can\'t match it honestly.', next: NEXT.start() };
+      return { id: 'jd', say: `I recognise ${hits.length} asks in that. ${has.length} have evidence on this page: ${has.slice(0, 8).map((s) => esc(s.label)).join(', ')}.${gaps.length ? ` Not in his record: ${gaps.map((s) => esc(s.label)).join(', ')}.` : ''}`, next: NEXT.afterImpact };
+    }
+    for (const it of INTENTS) {
+      if (!it.re.test(text)) continue;
+      // A specific tool beats a broad match ("does he know SQL" is a skill question, not "experience").
+      if (['experience', 'projects', 'impact', 'method'].includes(it.id)) {
+        await loadFit();
+        if (skillHits(text).length && /\b(know|use|used|skill|experience (with|in)|worked (with|on)|familiar|proficient|can he|does he|has he)\b/i.test(text)) break;
+      }
+      const r = it.run(text);
+      if (r) return Object.assign({ id: it.id }, r);
+    }
+    await loadFit();
+    const hits = skillHits(text);
+    if (hits.length) {
+      const lines = hits.slice(0, 3).map((s) => {
+        if (!s.evidence.length) return `<li><b>${esc(s.label)}</b>: not in his record.${s.note ? ' ' + esc(s.note) : ''}</li>`;
+        return `<li><b>${esc(s.label)}</b>: yes. <span class="hd-ev">“${esc(clip(evidenceText(s.evidence[0])))}”</span>${s.note ? ' ' + esc(s.note) : ''}</li>`;
+      }).join('');
+      const first = hits.find((s) => s.evidence.length);
+      if (first) goSoon(anchorFor(first.evidence[0]));
+      return { id: 'skill', say: `<ul class="hd-list">${lines}</ul>`, next: [['Another skill', 'skills'], ['His best work', 'best work'], ['Get his CV', 'cv']] };
+    }
+    if (SKILLS_GENERAL.test(text)) {
+      goSoon('#skills');
+      const li = D.skills.groups.map((g) => `<li><b>${esc(g.title)}</b>: ${esc(g.items.slice(0, 5).join(', '))}</li>`).join('');
+      return { id: 'skills', say: `<ul class="hd-list">${li}</ul>Ask about any tool and I'll show the evidence, or tell you it's missing.`, next: [['Does he know Python?', 'does he know python'], ['Power BI?', 'does he know power bi'], ['Six Sigma?', 'six sigma']] };
+    }
+    if (ABOUT.test(text)) return Object.assign({ id: 'about' }, about());
+    return { id: 'unknown', say: 'That isn\'t in his record, and I won\'t guess. Try one of these:', next: NEXT.help };
+  }
+
+  async function ask(q, via, label) {
+    st.pinned = true;
+    setOpen(true, via);
+    userSays(label || q);
+    const r = await answer(q);
+    track('assistant_asked', { intent: r.id, via });
+    aiSays(r.say, r.next);
+  }
+
+  /* ---------- section narration ---------- */
+  function narrate(id, name) {
+    if (st.seen.has(id)) return;
+    st.seen.add(id);
+    const lines = {
+      impact: 'Every number here is labelled: achieved, scale, projected or target.',
+      experience: `${D.experience.length} roles, newest first.`,
+      projects: 'Case studies: the problem, the approach, the result.',
+      builds: 'This is where I live. Tap any agent.',
+      skills: 'Ask me about any tool. Press /.',
+      education: 'Two degrees: business and computer science.',
+      fit: 'Paste a job description. It never leaves your browser.',
+      contact: 'Email or LinkedIn. His CV is here too.',
+    };
+    let t = lines[id];
+    const m = /^story-(\d+)$/.exec(id);
+    if (m) t = `Step ${Number(m[1]) + 1} of ${D.story.chapters.length}: ${name}.`;
+    if (id === 'education' && D.education.length !== 2) t = '';
+    if (t) whisper(t);
+  }
+
+  /* ---------- wiring ---------- */
+  function greet() {
+    const v = visitorName();
+    const h = new Date().getHours();
+    const part = h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    const back = store.get('shn_greeted');
+    let s;
+    if (v) s = `${part}, ${esc(v)} team. I'm Shary, Sharath's AI system. He sent you his CV, so I'll keep this quick. Want the 30-second version, or shall I check him against your job description?`;
+    else if (back) s = `Welcome back. I'm Shary. Ask me anything about Sharath's work${small() ? '' : ', or press <kbd>/</kbd>'}.`;
+    else s = `${part}. I'm Shary, the AI system Sharath built to run his work. He turns messy processes into measurable, automated systems. Where shall we start?`;
+    store.set('shn_greeted', '1');
+    if (small()) { setChips(NEXT.start()); log.insertAdjacentHTML('beforeend', `<div class="hd-msg ai">${s}</div>`); whisper(v ? `${v} team: tap me for the 30-second version.` : 'I\'m Shary. Tap me to ask about Sharath.'); return; }
+    setOpen(true, 'greet');
+    aiSays(s, NEXT.start());
+  }
+  function booted() { st.bootDone = true; maybeStart(); }
+  function maybeStart() {
+    if (st.booted || !st.bootDone || !D) return;
+    st.booted = true;
+    document.documentElement.classList.add('helm-on');
+    setTimeout(greet, 250);
+  }
+
+  // Build the frame and dock as soon as this script runs, so the boot can dock into the orb.
+  makeFrame();
+  makeDock();
+  if (wantBoot) startBoot();
+
+  document.addEventListener('shn:rendered', (e) => { SHN = e.detail; D = SHN.data; });
+  document.addEventListener('shn:ready', () => {
+    if (!D) return;
+    if (!wantBoot) st.bootDone = true;
+    maybeStart();
+    if ('requestIdleCallback' in window) requestIdleCallback(() => loadFit()); else setTimeout(loadFit, 2000);
+  });
+  document.addEventListener('shn:section', (e) => {
+    const { id, name } = e.detail;
+    st.section = id;
+    const sec = document.getElementById(id);
+    const tgt = frame && $('[data-t="sec"]', frame);
+    if (tgt) tgt.textContent = `${String(e.detail.index + 1).padStart(2, '0')} ${name || id}`;
+    if (sec && id !== 'hero') { lockOn(sec); if (D) narrate(id, name); }
+  });
+})();
