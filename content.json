@@ -32,19 +32,22 @@
       "prefix": "",
       "value": 200,
       "suffix": "M+",
-      "label": "Transactions migrated"
+      "label": "Transactions migrated",
+      "kind": "scale"
     },
     {
       "prefix": "~$",
       "value": 2,
       "suffix": "M",
-      "label": "Quality costs cut"
+      "label": "Quality costs cut",
+      "kind": "achieved"
     },
     {
       "prefix": "~",
       "value": 5000,
       "suffix": "",
-      "label": "Hours saved / year"
+      "label": "Hours saved / year",
+      "kind": "achieved"
     }
   ],
   "marquee": [
@@ -164,7 +167,8 @@
       "suffix": "M",
       "title": "Quality costs cut",
       "text": "Cost-of-quality analytics at ExxonMobil Chemical cut quality-related costs by ~15%. The dashboard is still in use.",
-      "note": "ExxonMobil"
+      "note": "ExxonMobil",
+      "kind": "achieved"
     },
     {
       "icon": "clock",
@@ -173,7 +177,8 @@
       "suffix": "",
       "title": "Hours saved a year",
       "text": "Migrated 200M+ annual transactions to Snowflake and rebuilt the logic for ~40% faster processing.",
-      "note": "ExxonMobil"
+      "note": "ExxonMobil",
+      "kind": "achieved"
     },
     {
       "icon": "trend",
@@ -182,7 +187,8 @@
       "suffix": "M",
       "title": "Opportunity surfaced",
       "text": "Projected revenue-recovery opportunities found by my customer-feedback NLP pipeline. Won the 2022 Recognition Award.",
-      "note": "Projected"
+      "note": "Projected",
+      "kind": "projected"
     },
     {
       "icon": "users",
@@ -191,7 +197,8 @@
       "suffix": "+",
       "title": "Students placed",
       "text": "Ran the placement process for 600+ students with 50+ firms as Senior Placement Coordinator at GIM.",
-      "note": "Leadership"
+      "note": "Leadership",
+      "kind": "scale"
     }
   ],
   "projects": [
@@ -420,5 +427,120 @@
   ],
   "contact": {
     "tagline": "Let's solve interesting problems together. Why should AI have all the fun?"
+  },
+  "claimKinds": {
+    "achieved": {
+      "label": "Achieved",
+      "text": "A result delivered in the role."
+    },
+    "scale": {
+      "label": "Scale",
+      "text": "The size of what I worked on, not a result."
+    },
+    "projected": {
+      "label": "Projected",
+      "text": "An estimate of opportunity found, not money recovered."
+    },
+    "target": {
+      "label": "Target",
+      "text": "What the design aims for. Not yet measured."
+    }
+  },
+  "story": {
+    "label": "How I work",
+    "intro": "Every process starts as a mess. Scroll, and watch this one get fixed the way I fix them.",
+    "chapters": [
+      {
+        "step": 0,
+        "scene": "spaghetti",
+        "visual": "A spaghetti diagram: every case, every detour.",
+        "proof": "Mapped every drop-off point across 46,000+ disbursement requests.",
+        "kind": "scale",
+        "where": "Aditya Birla Capital, 2025"
+      },
+      {
+        "step": 1,
+        "scene": "waffle",
+        "visual": "1,000 squares, 327 lit.",
+        "big": {
+          "value": 32.7,
+          "decimals": 1,
+          "prefix": "",
+          "suffix": "%",
+          "label": "went straight through"
+        },
+        "proof": "Only 32.7% of 46,000+ disbursement requests went straight through; the rest waited on people.",
+        "kind": "achieved",
+        "where": "Aditya Birla Capital, 2025"
+      },
+      {
+        "step": 2,
+        "scene": "fishbone",
+        "visual": "Each bone is sized by its share of complaints.",
+        "legend": [
+          {
+            "label": "Delivery delays",
+            "value": "45%",
+            "tone": "b"
+          },
+          {
+            "label": "Support issues",
+            "value": "30%",
+            "tone": "c"
+          },
+          {
+            "label": "Everything else",
+            "value": "25%",
+            "tone": "a"
+          }
+        ],
+        "proof": "My NLP pipeline ranked every customer complaint by driver and surfaced ~$20M in projected revenue-recovery opportunities. 2022 Recognition Award.",
+        "kind": "projected",
+        "where": "ExxonMobil, 2020 to 2023"
+      },
+      {
+        "step": 3,
+        "scene": "lanes",
+        "visual": "Three options side by side. One of them is always the status quo.",
+        "legend": [
+          {
+            "label": "Option A: status quo",
+            "value": "",
+            "tone": "a"
+          },
+          {
+            "label": "Option B",
+            "value": "",
+            "tone": "c"
+          },
+          {
+            "label": "Option C",
+            "value": "",
+            "tone": "b"
+          }
+        ]
+      },
+      {
+        "step": 4,
+        "scene": "tree",
+        "visual": "Every case follows a written rule down its branch.",
+        "proof": "A VBA credit-limit engine on decision-tree logic cut the daily refresh from 3 to 4 hours to about 10 minutes.",
+        "kind": "achieved",
+        "where": "Aditya Birla Capital, 2025"
+      },
+      {
+        "step": 5,
+        "scene": "pipeline",
+        "visual": "The clean path runs itself. Exceptions go to people.",
+        "proof": "Migrated 200M+ annual transactions to Snowflake: ~40% faster processing and ~5,000 hours saved a year.",
+        "kind": "achieved",
+        "where": "ExxonMobil, 2020 to 2023",
+        "extra": {
+          "text": "Disbursement automation designed to target up to ~70% faster turnaround.",
+          "kind": "target",
+          "where": "Aditya Birla Capital, 2025"
+        }
+      }
+    ]
   }
 }

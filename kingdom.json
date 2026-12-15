@@ -1,0 +1,355 @@
+{
+  "exported": "2026-12-15 08:26",
+  "source": "Shary agent roster (public fields only)",
+  "counts": {
+    "built": 32,
+    "planned": 3,
+    "rings": 8
+  },
+  "rings": [
+    {
+      "id": "keep",
+      "label": "Core",
+      "kind": "Sharath and his chief of staff",
+      "agents": [
+        {
+          "id": "sharath",
+          "name": "Sharath",
+          "title": "Decision maker",
+          "ring": "keep",
+          "role": "Makes the main decisions. Everything else is delegated.",
+          "state": "human"
+        },
+        {
+          "id": "shary",
+          "name": "Startup Shary",
+          "title": "Chief of staff",
+          "ring": "keep",
+          "role": "Chief of staff: researches, builds, drafts and commands the other agents.",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "id": "council",
+      "label": "Leads",
+      "kind": "CXO-level agents",
+      "agents": [
+        {
+          "id": "cto",
+          "name": "CTO",
+          "title": "Technology lead",
+          "ring": "council",
+          "role": "Architecture and stack calls, build plans and code and security reviews.",
+          "state": "built"
+        },
+        {
+          "id": "coo",
+          "name": "COO",
+          "title": "Operations lead",
+          "ring": "council",
+          "role": "Runs workstreams, chases open loops, keeps trackers and SOPs. Drafts only.",
+          "state": "built"
+        },
+        {
+          "id": "cmo",
+          "name": "CMO",
+          "title": "Go-to-market lead",
+          "ring": "council",
+          "role": "Go-to-market strategy: positioning, ideal customers and launch plans.",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "Review",
+      "kind": "Checks work before Sharath sees it",
+      "agents": [
+        {
+          "id": "critic",
+          "name": "Critic",
+          "title": "Red team reviewer",
+          "ring": "gate",
+          "role": "Attacks every deliverable before Sharath sees it: ship, fix or redo, with a score.",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "id": "guilds",
+      "label": "Specialists",
+      "kind": "Hands-on work",
+      "agents": [
+        {
+          "id": "researcher",
+          "name": "Researcher",
+          "title": "Research specialist",
+          "ring": "guilds",
+          "role": "Market sizing, competitor teardowns and pricing. Every claim sourced.",
+          "state": "built"
+        },
+        {
+          "id": "builder",
+          "name": "Builder",
+          "title": "Build specialist",
+          "ring": "guilds",
+          "role": "MVPs, automations, pipelines and dashboards, tested and runnable.",
+          "state": "built"
+        },
+        {
+          "id": "analyst",
+          "name": "Analyst",
+          "title": "Finance and metrics specialist",
+          "ring": "guilds",
+          "role": "Unit economics, financial models and metrics, with live-formula sheets.",
+          "state": "built"
+        },
+        {
+          "id": "storyteller",
+          "name": "Storyteller",
+          "title": "Writing specialist",
+          "ring": "guilds",
+          "role": "Decks, one-pagers and outreach drafts in Sharath's voice.",
+          "state": "built"
+        },
+        {
+          "id": "markethan",
+          "name": "Markethan",
+          "title": "Marketing lead",
+          "ring": "guilds",
+          "role": "Marketing lead: daily content packs, captions and SEO. Nothing goes out without approval.",
+          "state": "built"
+        },
+        {
+          "id": "ekalavya",
+          "name": "Ekalavya",
+          "title": "Quality and efficiency checker",
+          "ring": "guilds",
+          "role": "Checks that everything actually works and tightens the efficiency rules after every slip.",
+          "state": "built"
+        },
+        {
+          "id": "data-scout",
+          "name": "Data Scout",
+          "title": "Public data specialist",
+          "ring": "guilds",
+          "role": "Finds public data with the source, date and licence for every number.",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "id": "vassals",
+      "label": "Projects",
+      "kind": "One per project, planned",
+      "agents": [
+        {
+          "id": "ceo-1",
+          "name": "Project lead",
+          "title": "Planned",
+          "ring": "vassals",
+          "role": "One lead agent per project: plan, priorities and a weekly digest.",
+          "state": "planned"
+        },
+        {
+          "id": "ceo-2",
+          "name": "Project lead",
+          "title": "Planned",
+          "ring": "vassals",
+          "role": "One lead agent per project: plan, priorities and a weekly digest.",
+          "state": "planned"
+        },
+        {
+          "id": "ceo-3",
+          "name": "Project lead",
+          "title": "Planned",
+          "ring": "vassals",
+          "role": "One lead agent per project: plan, priorities and a weekly digest.",
+          "state": "planned"
+        }
+      ]
+    },
+    {
+      "id": "watch",
+      "label": "Schedule",
+      "kind": "Runs on a clock",
+      "agents": [
+        {
+          "id": "brief",
+          "name": "8 AM Brief",
+          "title": "Daily, 8 AM",
+          "ring": "watch",
+          "role": "Writes the 8 AM brief: overnight results and today's plan.",
+          "state": "built"
+        },
+        {
+          "id": "midday",
+          "name": "2 PM Update",
+          "title": "Daily, 2 PM",
+          "ring": "watch",
+          "role": "The 2 PM update: what moved since the morning.",
+          "state": "built"
+        },
+        {
+          "id": "evening",
+          "name": "5:30 PM Update",
+          "title": "Daily, 5:30 PM",
+          "ring": "watch",
+          "role": "The 5:30 PM update: the day's results.",
+          "state": "built"
+        },
+        {
+          "id": "court",
+          "name": "8 PM Session",
+          "title": "Daily, 8 PM",
+          "ring": "watch",
+          "role": "Runs the 8 PM session: decisions and questions waiting for Sharath.",
+          "state": "built"
+        },
+        {
+          "id": "night1",
+          "name": "12:30 AM Night Shift",
+          "title": "Nightly, 12:30 AM",
+          "ring": "watch",
+          "role": "Night shift at 12:30 AM: runs the approved queue.",
+          "state": "built"
+        },
+        {
+          "id": "night2",
+          "name": "3:30 AM Night Shift",
+          "title": "Nightly, 3:30 AM",
+          "ring": "watch",
+          "role": "Night shift at 3:30 AM: verifies and polishes the midnight work.",
+          "state": "built"
+        },
+        {
+          "id": "sunday",
+          "name": "Sunday Review",
+          "title": "Weekly, Sunday",
+          "ring": "watch",
+          "role": "Sunday review: the week's report card and a capacity forecast.",
+          "state": "built"
+        },
+        {
+          "id": "lookout",
+          "name": "Ekalavya Watch",
+          "title": "Every few hours",
+          "ring": "watch",
+          "role": "Every few hours: a free health check, and resumes cut-off work.",
+          "state": "built"
+        },
+        {
+          "id": "bell",
+          "name": "Markethan Daily",
+          "title": "Daily",
+          "ring": "watch",
+          "role": "Rings in the daily marketing pack.",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "id": "sentries",
+      "label": "Reflexes",
+      "kind": "Always on, in the background",
+      "agents": [
+        {
+          "id": "watchdog",
+          "name": "Watchdog",
+          "title": "Missed-run detector",
+          "ring": "sentries",
+          "role": "Sniffs out missed or hung runs.",
+          "state": "built"
+        },
+        {
+          "id": "triage",
+          "name": "Triage",
+          "title": "Intake sorter",
+          "ring": "sentries",
+          "role": "Sorts everything new into tasks, questions or the bin.",
+          "state": "built"
+        },
+        {
+          "id": "whisper",
+          "name": "Whisper",
+          "title": "Voice-note transcriber",
+          "ring": "sentries",
+          "role": "Turns voice notes into clean, structured notes.",
+          "state": "built"
+        },
+        {
+          "id": "embeddings",
+          "name": "Embeddings",
+          "title": "Memory index",
+          "ring": "sentries",
+          "role": "Keeps a searchable memory of every decision and deliverable.",
+          "state": "built"
+        },
+        {
+          "id": "raven",
+          "name": "Phone Alerts",
+          "title": "Urgent-alert filter",
+          "ring": "sentries",
+          "role": "Decides if something truly needs Sharath now, and only then pings his phone.",
+          "state": "built"
+        }
+      ]
+    },
+    {
+      "id": "walls",
+      "label": "Guardrails",
+      "kind": "Safety checks",
+      "agents": [
+        {
+          "id": "deny",
+          "name": "Deny Rules",
+          "title": "Permission rules",
+          "ring": "walls",
+          "role": "Settings-level seals: no sending mail, no Drive writes, no git push.",
+          "state": "built"
+        },
+        {
+          "id": "secrets",
+          "name": "Secret Guard",
+          "title": "Secret scan before every commit",
+          "ring": "walls",
+          "role": "Blocks any commit that contains API keys, tokens or private keys.",
+          "state": "built"
+        },
+        {
+          "id": "ledger",
+          "name": "Git Ledger",
+          "title": "Version history",
+          "ring": "walls",
+          "role": "Commits every run to a local git ledger, so nothing is lost or silent.",
+          "state": "built"
+        },
+        {
+          "id": "containment",
+          "name": "Containment",
+          "title": "Folder boundary check",
+          "ring": "walls",
+          "role": "Checks that agents write only inside their own folder.",
+          "state": "built"
+        },
+        {
+          "id": "power",
+          "name": "Power",
+          "title": "Power monitor",
+          "ring": "walls",
+          "role": "Watches the laptop's power so night runs don't die.",
+          "state": "built"
+        }
+      ]
+    }
+  ],
+  "dragon": {
+    "id": "dragon",
+    "name": "Contrarian",
+    "title": "Challenges every plan and number",
+    "ring": "sky",
+    "role": "Doubts everything: plans, numbers, claims and designs. Every challenge is rated before anyone worries.",
+    "state": "built"
+  }
+}

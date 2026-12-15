@@ -40,6 +40,8 @@
   function track(event, props) {
     const payload = Object.assign({ page: location.pathname }, props || {});
     if (debug) console.info('[track]', event, payload);
+    // Let the page show visitors exactly which events their visit produces (names only, never values).
+    try { document.dispatchEvent(new CustomEvent('shn:track', { detail: { event, sent: state.enabled } })); } catch (e) { /* old browsers */ }
     if (!state.enabled) return;
     if (state.ready) window.posthog.capture(event, payload);
     else state.queue.push([event, payload]);
@@ -144,5 +146,6 @@
     }, { passive: true });
   }
 
-  window.SiteAnalytics = { init, track, identify, watchSections, watchScrollDepth, ref: () => state.ref };
+  const status = () => ({ enabled: state.enabled, ready: state.ready, ref: state.ref, live: /\.github\.io$/.test(location.hostname) });
+  window.SiteAnalytics = { init, track, identify, watchSections, watchScrollDepth, status, ref: () => state.ref };
 })();

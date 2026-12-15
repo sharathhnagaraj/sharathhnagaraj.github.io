@@ -13,28 +13,19 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2305030f' stroke='%2322D3EE' stroke-width='4'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='24' fill='%23A78BFA' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Orbitron:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="lab.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 </head>
 <body>
 
   <div class="cursor"></div>
   <div class="cursor-follower"></div>
-  <canvas id="three-canvas"></canvas>
+  <canvas id="three-canvas" aria-hidden="true"></canvas>
   <div class="scroll-progress"></div>
-
-  <div class="loader" id="loader">
-    <div class="loader-inner">
-      <div class="loader-ring"></div>
-      <div class="loader-ring"></div>
-      <div class="loader-ring"></div>
-      <span class="loader-text">SHN</span>
-    </div>
-    <div class="loader-count"><span id="loaderCount">0</span>%</div>
-  </div>
 
   <div class="hud" aria-hidden="true">
     <span class="hud-num" id="hudNum">01</span>
@@ -45,18 +36,43 @@
   <nav class="navbar">
     <a href="#hero" class="nav-logo" data-track="nav_clicked" data-track-target="logo">SHN<span class="logo-dot"></span></a>
     <div class="nav-links" id="navLinks"></div>
-    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
+    <div class="nav-tools">
+      <button type="button" class="xray-toggle" id="xrayToggle" aria-pressed="false" title="X-ray: see how this page is built (X)" data-track="xray_toggled">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 12h10"/></svg>
+        <span>X-ray</span>
+      </button>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </nav>
 
-  <main id="app"></main>
+  <div id="railHost"></div>
+
+  <main id="app">
+    <!-- Static shell: readable at first paint, before any script runs. script.js re-renders it from content.json. -->
+    <section id="hero" class="section hero-section" data-name="Home">
+      <div class="hero-content">
+        <h1 class="hero-name" aria-label="Sharath H Nagaraj">
+          <span class="name-line"><span class="char-wrap">Sharath</span></span>
+          <span class="name-line"><span class="char-wrap">H Nagaraj</span></span>
+        </h1>
+        <p class="hero-tagline">I turn messy processes into measurable, automated systems, and I build AI agents that run my own work.</p>
+      </div>
+    </section>
+  </main>
 
   <footer class="footer" id="footer"></footer>
 
-  <noscript><p class="noscript">This portfolio needs JavaScript. Reach me at sharath.nagaraj24@gim.ac.in or on LinkedIn.</p></noscript>
+  <dialog class="skim" id="skim" aria-label="The 30-second version"><div class="skim-body" id="skimBody"></div></dialog>
 
-  <script src="analytics.js"></script>
-  <script src="script.js"></script>
+  <noscript><p class="noscript">This portfolio needs JavaScript for the full experience. Reach me at sharath.nagaraj24@gim.ac.in or on LinkedIn.</p></noscript>
+
+  <script src="analytics.js" defer></script>
+  <script src="agents.js" defer></script>
+  <script src="xray.js" defer></script>
+  <script src="visit-map.js" defer></script>
+  <script src="fit-check.js" defer></script>
+  <script src="script.js" defer></script>
 </body>
 </html>

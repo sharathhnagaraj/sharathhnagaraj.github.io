@@ -1,0 +1,644 @@
+{
+  "about": "Fit check taxonomy. Each skill has patterns (case-insensitive regex) and evidence paths into content.json. A skill with no evidence is shown as an honest gap. Runs in the browser only.",
+  "sample": "Process Excellence Manager. Lead continuous improvement across operations: map as-is processes, define KPIs and SLAs, run root-cause analysis and build Power BI dashboards for leadership. Use SQL and Python to automate reporting; Salesforce and RPA (UiPath) experience is a plus. Lean Six Sigma Green Belt preferred. Strong stakeholder management across functions.",
+  "skills": [
+    {
+      "id": "process-excellence",
+      "label": "Process excellence",
+      "patterns": [
+        "process excellence",
+        "process improvement",
+        "continuous improvement",
+        "operational excellence",
+        "business excellence",
+        "re-?engineer"
+      ],
+      "evidence": [
+        "experience.0",
+        "experience.2.summary"
+      ]
+    },
+    {
+      "id": "process-mapping",
+      "label": "Process mapping",
+      "patterns": [
+        "process map",
+        "mapping process",
+        "as-is",
+        "to-be",
+        "swim ?lane",
+        "sipoc",
+        "value stream",
+        "process documentation"
+      ],
+      "evidence": [
+        "experience.2.highlights.0",
+        "projects.1.approach"
+      ]
+    },
+    {
+      "id": "lean",
+      "label": "Lean tools in practice",
+      "patterns": [
+        "\\blean\\b",
+        "kaizen",
+        "gemba",
+        "waste"
+      ],
+      "evidence": [
+        "method.steps.0",
+        "method.steps.2"
+      ],
+      "note": "Practised (go and see, fishbone); no Lean certification listed."
+    },
+    {
+      "id": "six-sigma",
+      "label": "Six Sigma certification",
+      "patterns": [
+        "six sigma",
+        "green belt",
+        "black belt",
+        "yellow belt",
+        "dmaic"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "rca",
+      "label": "Root-cause analysis",
+      "patterns": [
+        "root[- ]cause",
+        "\\brca\\b",
+        "fishbone",
+        "ishikawa",
+        "5 whys",
+        "pareto",
+        "drivers"
+      ],
+      "evidence": [
+        "experience.1.highlights.1",
+        "projects.0.result"
+      ]
+    },
+    {
+      "id": "kpi",
+      "label": "KPI design and governance",
+      "patterns": [
+        "\\bkpis?\\b",
+        "key performance",
+        "metrics",
+        "scorecard",
+        "performance management",
+        "\\bokrs?\\b"
+      ],
+      "evidence": [
+        "experience.0.highlights.0",
+        "method.beliefs.0"
+      ]
+    },
+    {
+      "id": "governance",
+      "label": "Governance frameworks",
+      "patterns": [
+        "governance",
+        "operating rhythm",
+        "review cadence",
+        "committee"
+      ],
+      "evidence": [
+        "experience.0.highlights.1"
+      ]
+    },
+    {
+      "id": "sla",
+      "label": "SLAs and turnaround time",
+      "patterns": [
+        "\\bslas?\\b",
+        "\\btat\\b",
+        "turnaround",
+        "cycle time",
+        "lead time"
+      ],
+      "evidence": [
+        "experience.0.highlights.0",
+        "experience.2.highlights.1"
+      ]
+    },
+    {
+      "id": "workforce",
+      "label": "AHT, FTE and capacity modelling",
+      "patterns": [
+        "\\baht\\b",
+        "\\bfte\\b",
+        "workforce",
+        "capacity planning",
+        "roster",
+        "headcount",
+        "staffing"
+      ],
+      "evidence": [
+        "experience.0.highlights.3"
+      ]
+    },
+    {
+      "id": "dashboards",
+      "label": "Dashboards and reporting",
+      "patterns": [
+        "dashboard",
+        "reporting(?! to| into| line)",
+        "\\bmis\\b",
+        "visuali[sz]",
+        "status pack"
+      ],
+      "evidence": [
+        "experience.1.highlights.1",
+        "experience.2.highlights.1"
+      ]
+    },
+    {
+      "id": "power-bi",
+      "label": "Power BI",
+      "patterns": [
+        "power ?bi"
+      ],
+      "evidence": [
+        "experience.1.tags"
+      ]
+    },
+    {
+      "id": "tableau",
+      "label": "Tableau",
+      "patterns": [
+        "tableau"
+      ],
+      "evidence": [
+        "experience.1.tags"
+      ]
+    },
+    {
+      "id": "sql",
+      "label": "SQL",
+      "patterns": [
+        "\\bsql\\b",
+        "database"
+      ],
+      "evidence": [
+        "experience.1.highlights.0",
+        "person.summary"
+      ]
+    },
+    {
+      "id": "snowflake",
+      "label": "Snowflake",
+      "patterns": [
+        "snowflake",
+        "data warehouse"
+      ],
+      "evidence": [
+        "experience.1.highlights.0"
+      ]
+    },
+    {
+      "id": "sap",
+      "label": "SAP data",
+      "patterns": [
+        "\\bsap\\b"
+      ],
+      "evidence": [
+        "experience.1.highlights.1"
+      ]
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "patterns": [
+        "python",
+        "pandas"
+      ],
+      "evidence": [
+        "experience.0.highlights.3",
+        "projects.0.approach"
+      ]
+    },
+    {
+      "id": "excel",
+      "label": "Excel and VBA",
+      "patterns": [
+        "\\bexcel\\b",
+        "\\bvba\\b",
+        "\\bmacros?\\b",
+        "spreadsheet"
+      ],
+      "evidence": [
+        "experience.2.highlights.2"
+      ]
+    },
+    {
+      "id": "alteryx",
+      "label": "Alteryx and ETL",
+      "patterns": [
+        "alteryx",
+        "\\betl\\b",
+        "data pipeline",
+        "data preparation"
+      ],
+      "evidence": [
+        "experience.1.highlights.3"
+      ]
+    },
+    {
+      "id": "salesforce",
+      "label": "Salesforce",
+      "patterns": [
+        "salesforce",
+        "\\bsfdc\\b",
+        "\\bcrm\\b"
+      ],
+      "evidence": [
+        "experience.0.highlights.2"
+      ]
+    },
+    {
+      "id": "automation",
+      "label": "Process automation",
+      "patterns": [
+        "automat",
+        "straight[- ]through",
+        "\\bstp\\b",
+        "workflow"
+      ],
+      "evidence": [
+        "experience.2.highlights.1",
+        "experience.1.highlights.3",
+        "builds.0"
+      ]
+    },
+    {
+      "id": "rpa",
+      "label": "RPA tools (UiPath, Automation Anywhere, Blue Prism)",
+      "patterns": [
+        "\\brpa\\b",
+        "uipath",
+        "automation anywhere",
+        "blue prism",
+        "power automate"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "nlp",
+      "label": "NLP and text analytics",
+      "patterns": [
+        "\\bnlp\\b",
+        "natural language",
+        "text analytic",
+        "sentiment"
+      ],
+      "evidence": [
+        "experience.1.highlights.2",
+        "projects.0"
+      ]
+    },
+    {
+      "id": "ml",
+      "label": "Machine learning",
+      "patterns": [
+        "machine learning",
+        "\\bml\\b",
+        "predictive",
+        "recommendation",
+        "data science"
+      ],
+      "evidence": [
+        "experience.3.highlights.1",
+        "projects.3"
+      ]
+    },
+    {
+      "id": "genai",
+      "label": "Generative AI and LLMs",
+      "patterns": [
+        "\\bgen(erative)?[- ]?ai\\b",
+        "\\bllms?\\b",
+        "large language",
+        "\\bgpt",
+        "chatbot",
+        "prompt engineering"
+      ],
+      "evidence": [
+        "builds.0",
+        "builds.1",
+        "experience.0.highlights.3"
+      ]
+    },
+    {
+      "id": "agents",
+      "label": "AI agents",
+      "patterns": [
+        "ai agents?",
+        "agentic",
+        "multi-agent",
+        "autonomous agent"
+      ],
+      "evidence": [
+        "builds.0"
+      ]
+    },
+    {
+      "id": "cv",
+      "label": "Computer vision and deep learning",
+      "patterns": [
+        "computer vision",
+        "deep learning",
+        "tensorflow",
+        "neural",
+        "image (recognition|processing|annotation)"
+      ],
+      "evidence": [
+        "projects.3",
+        "projects.2"
+      ]
+    },
+    {
+      "id": "data-quality",
+      "label": "Data quality",
+      "patterns": [
+        "data quality",
+        "data integrity",
+        "data governance",
+        "master data"
+      ],
+      "evidence": [
+        "experience.3.highlights.0"
+      ]
+    },
+    {
+      "id": "business-case",
+      "label": "Business cases and cost-benefit",
+      "patterns": [
+        "business case",
+        "cost[- ]benefit",
+        "\\broi\\b",
+        "cost of quality",
+        "cost reduction",
+        "savings"
+      ],
+      "evidence": [
+        "experience.1.highlights.1",
+        "experience.0.highlights.3"
+      ]
+    },
+    {
+      "id": "stakeholders",
+      "label": "Stakeholder management",
+      "patterns": [
+        "stakeholder",
+        "cross[- ]functional",
+        "senior leadership",
+        "senior management",
+        "across functions"
+      ],
+      "evidence": [
+        "experience.1.summary",
+        "experience.0.highlights.2",
+        "leadership.0"
+      ]
+    },
+    {
+      "id": "leadership",
+      "label": "Leading teams",
+      "patterns": [
+        "team leadership",
+        "leadership skills",
+        "lead a team",
+        "captain"
+      ],
+      "evidence": [
+        "leadership.1",
+        "leadership.0"
+      ]
+    },
+    {
+      "id": "people-mgmt",
+      "label": "Line management of direct reports",
+      "patterns": [
+        "people management",
+        "direct reports",
+        "line management",
+        "manage a team of"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "pm-cert",
+      "label": "PMP / PRINCE2",
+      "patterns": [
+        "\\bpmp\\b",
+        "prince ?2"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "agile",
+      "label": "Agile / Scrum",
+      "patterns": [
+        "agile",
+        "scrum",
+        "\\bjira\\b",
+        "sprint"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "cloud",
+      "label": "AWS / Azure / GCP",
+      "patterns": [
+        "\\baws\\b",
+        "azure",
+        "\\bgcp\\b",
+        "google cloud"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "stats",
+      "label": "Statistical testing",
+      "patterns": [
+        "statistic",
+        "hypothesis test",
+        "regression",
+        "a/b test"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "java",
+      "label": "Java / C#",
+      "patterns": [
+        "\\bjava\\b",
+        "c#",
+        "\\.net\\b"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "js",
+      "label": "JavaScript",
+      "patterns": [
+        "javascript",
+        "node\\.?js",
+        "three\\.js",
+        "front[- ]end"
+      ],
+      "evidence": [
+        "builds.2",
+        "builds.1"
+      ]
+    },
+    {
+      "id": "consulting",
+      "label": "Consulting and problem solving",
+      "patterns": [
+        "consult",
+        "problem[- ]solving",
+        "advisory",
+        "structured thinking"
+      ],
+      "evidence": [
+        "education.0",
+        "method.steps.3"
+      ]
+    },
+    {
+      "id": "insurance",
+      "label": "Insurance",
+      "patterns": [
+        "insurance",
+        "insurer",
+        "claims",
+        "grievance",
+        "underwriting"
+      ],
+      "evidence": [
+        "experience.0"
+      ]
+    },
+    {
+      "id": "lending",
+      "label": "Lending and financial services",
+      "patterns": [
+        "lending",
+        "\\bloans?\\b",
+        "\\bnbfc\\b",
+        "banking",
+        "financial services",
+        "\\bbfsi\\b",
+        "disbursement",
+        "credit"
+      ],
+      "evidence": [
+        "experience.2"
+      ]
+    },
+    {
+      "id": "industry",
+      "label": "Chemicals, energy and supply chain",
+      "patterns": [
+        "\\boil\\b",
+        "\\bgas\\b",
+        "energy",
+        "chemical",
+        "supply chain",
+        "logistics",
+        "demurrage"
+      ],
+      "evidence": [
+        "experience.1.summary",
+        "experience.1.highlights.1"
+      ]
+    },
+    {
+      "id": "cx",
+      "label": "Customer experience",
+      "patterns": [
+        "customer experience",
+        "\\bcx\\b",
+        "\\bnps\\b",
+        "csat",
+        "voice of (the )?customer",
+        "complaint",
+        "customer feedback"
+      ],
+      "evidence": [
+        "projects.0",
+        "experience.0.highlights.1"
+      ]
+    },
+    {
+      "id": "operations",
+      "label": "Operations",
+      "patterns": [
+        "operations",
+        "back[- ]office",
+        "service delivery"
+      ],
+      "evidence": [
+        "experience.2.summary",
+        "experience.0.summary"
+      ]
+    },
+    {
+      "id": "change",
+      "label": "Change and adoption",
+      "patterns": [
+        "change management",
+        "adoption",
+        "user training"
+      ],
+      "evidence": [
+        "method.steps.2"
+      ],
+      "note": "Practised as part of root-cause work; no formal change-management role listed."
+    },
+    {
+      "id": "mba",
+      "label": "Management degree",
+      "patterns": [
+        "\\bmba\\b",
+        "\\bpgdm\\b",
+        "post[- ]?graduate",
+        "management degree"
+      ],
+      "evidence": [
+        "education.0"
+      ]
+    },
+    {
+      "id": "eng",
+      "label": "Engineering degree",
+      "patterns": [
+        "\\bb\\.\\s?e\\b",
+        "\\bb\\.?\\s?tech\\b",
+        "bachelor",
+        "computer science",
+        "engineering degree"
+      ],
+      "evidence": [
+        "education.1"
+      ]
+    },
+    {
+      "id": "global",
+      "label": "International teams",
+      "patterns": [
+        "global",
+        "international",
+        "multinational",
+        "cross-border"
+      ],
+      "evidence": [
+        "experience.1.summary"
+      ]
+    }
+  ]
+}

@@ -51,9 +51,17 @@
      RENDER — every section comes from content.json
      ========================================================= */
   const NAV = [
-    ['hero', 'Home'], ['experience', 'Experience'], ['impact', 'Impact'], ['projects', 'Work'],
-    ['builds', 'Builds'], ['method', 'Method'], ['skills', 'Skills'], ['contact', 'Contact'],
+    ['hero', 'Home'], ['story-0', 'Method'], ['impact', 'Proof'], ['experience', 'Experience'],
+    ['projects', 'Work'], ['builds', 'Agents'], ['skills', 'Skills'], ['contact', 'Contact'],
   ];
+
+  /* claim-type badges: every number says what kind of number it is */
+  let KINDS = {};
+  const badge = (kind, small) => {
+    const k = KINDS[kind];
+    if (!k) return '';
+    return `<button type="button" class="claim claim--${esc(kind)}${small ? ' claim--sm' : ''}" data-kind="${esc(kind)}" aria-label="${esc(k.label)}: ${esc(k.text)}" data-track="claim_opened" data-track-kind="${esc(kind)}"><span class="claim-dot" aria-hidden="true"></span>${esc(k.label)}</button>`;
+  };
 
   const header = (label, title) => `
     <div class="section-header">
@@ -76,53 +84,94 @@
     const stats = (d.heroStats || []).map((s, i) => `
       ${i ? '<div class="stat-divider"></div>' : ''}
       <div class="hero-stat">
-        <span class="stat-prefix">${esc(s.prefix)}</span><span class="stat-number" data-target="${Number(s.value) || 0}">0</span><span class="stat-suffix">${esc(s.suffix)}</span>
+        <span class="stat-prefix">${esc(s.prefix)}</span><span class="stat-number" data-target="${Number(s.value) || 0}">${fmtNum(Number(s.value) || 0)}</span><span class="stat-suffix">${esc(s.suffix)}</span>
         <span class="stat-label">${esc(s.label)}</span>
+        ${badge(s.kind, true)}
       </div>`).join('');
+    const now = (d.experience && d.experience[0]) || null;
     return `
     <section id="hero" class="section hero-section" data-scene="hero" data-name="Home">
       <div class="hero-content">
         ${hi ? `<div class="welcome-pill">${icon('spark', 14)}<span>Hi ${esc(hi)} team, thanks for opening my CV.</span></div>` : ''}
-        <div class="hero-greeting"><span class="greeting-line"></span><span class="greeting-text">Hello, I'm</span></div>
         <h1 class="hero-name" aria-label="${esc(p.name)}">
           <span class="name-line"><span class="char-wrap">${esc(p.firstLine)}</span></span>
           <span class="name-line"><span class="char-wrap">${esc(p.secondLine)}</span></span>
         </h1>
-        <div class="hero-titles">${p.roles.map((r, i) => `${i ? '<span class="hero-divider">/</span>' : ''}<span class="hero-title-text">${esc(r)}</span>`).join('')}</div>
         <p class="hero-tagline">${esc(p.tagline)}</p>
+        ${now ? `<p class="hero-now"><span class="now-pulse" aria-hidden="true"></span><span>Now: ${esc(now.role)}, ${esc(now.company)}</span></p>` : ''}
         <div class="hero-stats">${stats}</div>
         <div class="hero-cta">
-          <a href="#projects" class="btn btn-primary" data-track="cta_clicked" data-track-label="see_work"><span>See my work</span>${icon('arrow')}</a>
-          <a href="cv.html" class="btn btn-outline" data-track="cv_opened" data-track-from="hero">${icon('download', 18)}<span>Get my CV</span></a>
+          <a href="#story-0" class="btn btn-primary" data-track="cta_clicked" data-track-label="see_method"><span>Watch the method</span>${icon('arrow')}</a>
+          <button type="button" class="btn btn-outline" id="skimOpen" data-track="skim_opened">${icon('clock', 18)}<span>30-second version</span></button>
+          <a href="cv.html" class="btn btn-ghost" data-track="cv_opened" data-track-from="hero">${icon('download', 18)}<span>CV</span></a>
         </div>
+        <p class="hero-refresh">This page is refreshed by Shary, my AI system of ${esc(String(d.meta.agentCount || '30+'))} agents. Last update ${fmtDate(d.meta.updated)}. <button type="button" class="link-btn" data-xray-open data-track="xray_opened" data-track-from="hero">See how it's built</button></p>
       </div>
-      <div class="scroll-indicator"><div class="mouse"><div class="mouse-wheel"></div></div><span>Scroll to explore</span></div>
-      <div class="hero-hint"><span class="hint-dot"></span>Move your cursor · Click to scatter</div>
+      <p class="chaos-caption" aria-hidden="true"><span class="hint-dot"></span><span class="chaos-fine">Every process starts like this. Point at the mess.</span><span class="chaos-touch">Every process starts like this.</span></p>
+      <div class="scroll-indicator"><div class="mouse"><div class="mouse-wheel"></div></div><span>Scroll to fix it</span></div>
     </section>`;
   }
 
-  function renderMarquee(d) {
-    const words = d.marquee || [];
-    const row = words.map((w, i) => `<span class="${i % 2 ? 'outline' : 'fill'}">${esc(w)}</span><span class="star">✦</span>`).join('');
-    return `<div class="marquee" aria-hidden="true"><div class="marquee-inner"><div class="marquee-track"><div class="marquee-item">${row}</div><div class="marquee-item">${row}</div></div></div></div>`;
-  }
-
-  function renderNow(d) {
-    return `
-    <section id="now" class="section now-section" data-scene="now" data-name="Now">
+  /* ---------------- the method, told by the particles ---------------- */
+  function renderStory(d) {
+    const st = d.story, steps = (d.method && d.method.steps) || [];
+    if (!st) return '';
+    const n = st.chapters.length;
+    return st.chapters.map((c, i) => {
+      const s = steps[c.step] || {};
+      const side = i % 2 ? 'right' : 'left';
+      const big = c.big ? `<div class="chapter-big"><span class="big-num" data-target="${Number(c.big.value) || 0}" data-decimals="${Number(c.big.decimals) || 0}" data-prefix="${esc(c.big.prefix || '')}" data-suffix="${esc(c.big.suffix || '')}">${esc(c.big.prefix || '')}${Number(c.big.value).toFixed(Number(c.big.decimals) || 0)}${esc(c.big.suffix || '')}</span><span class="big-label">${esc(c.big.label)}</span></div>` : '';
+      const legend = c.legend ? `<ul class="chapter-legend">${c.legend.map((l) => `<li class="tone-${esc(l.tone)}"><span class="sw" aria-hidden="true"></span><span>${esc(l.label)}</span>${l.value ? `<b>${esc(l.value)}</b>` : ''}</li>`).join('')}</ul>` : '';
+      const proof = c.proof ? `<div class="chapter-proof"><div class="proof-top">${badge(c.kind)}<span class="proof-where">${esc(c.where)}</span></div><p>${esc(c.proof)}</p>${c.extra ? `<div class="proof-top proof-extra">${badge(c.extra.kind)}<span class="proof-where">${esc(c.extra.where)}</span></div><p>${esc(c.extra.text)}</p>` : ''}</div>` : '';
+      const coda = i === n - 1 ? `<blockquote class="chapter-quote">“${esc(d.method.quote)}”</blockquote><div class="beliefs">${d.method.beliefs.map((b) => `<span class="belief">${esc(b)}</span>`).join('')}</div>` : '';
+      return `
+    <section id="story-${i}" class="section chapter chapter--${side}" data-scene="${esc(c.scene)}" data-name="${esc(s.title || 'Method')}" data-idx="${i}">
       <div class="container">
-        <div class="now-head"><span class="now-pulse"></span><span class="now-label">Right now</span><span class="now-date">Updated ${fmtDate(d.meta.updated)}</span></div>
-        <div class="now-grid">
-          ${d.now.items.map((it) => `
-            <div class="now-card glass-card">
-              <div class="now-icon">${icon(it.icon, 22)}</div>
-              <h3>${esc(it.title)}</h3>
-              <p>${esc(it.text)}</p>
-            </div>`).join('')}
+        <div class="chapter-card">
+          ${i === 0 ? `<p class="chapter-intro">${esc(st.intro)}</p>` : ''}
+          <span class="chapter-step"><b>${String(i + 1).padStart(2, '0')}</b> / ${String(n).padStart(2, '0')} · ${esc(st.label)}</span>
+          <h2 class="chapter-title">${esc(s.title)}</h2>
+          <p class="chapter-text">${esc(s.text)}</p>
+          ${big}
+          <p class="chapter-visual">${icon('spark', 14)}<span>${esc(c.visual)}</span></p>
+          ${legend}
+          ${proof}
+          ${coda}
         </div>
       </div>
     </section>`;
+    }).join('');
   }
+
+  function renderRail(d) {
+    const steps = (d.method && d.method.steps) || [];
+    if (!d.story) return '';
+    return `<nav class="method-rail" aria-label="The method, step by step">${d.story.chapters.map((c, i) => `<a href="#story-${i}" data-rail="${i}"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label">${esc((steps[c.step] || {}).title || '')}</span></a>`).join('')}</nav>`;
+  }
+
+  function renderSkim(d) {
+    const p = d.person;
+    return `
+      <div class="skim-head"><h2>${esc(p.name)}</h2><button type="button" class="skim-close" data-skim-close aria-label="Close">×</button></div>
+      <p class="skim-roles">${p.roles.map(esc).join(' · ')}</p>
+      <p class="skim-tag">${esc(p.tagline)}</p>
+      <h3>Proof</h3>
+      <ul class="skim-proof">${d.impact.map((m) => `<li><b>${esc(m.prefix)}${fmtNum(m.value)}${esc(m.suffix)}</b> ${esc(m.title)} ${badge(m.kind, true)}${KINDS[m.kind] && KINDS[m.kind].label.toLowerCase() === String(m.note).toLowerCase() ? '' : `<span>${esc(m.note)}</span>`}</li>`).join('')}</ul>
+      <h3>Experience</h3>
+      <ul class="skim-list">${d.experience.map((x) => `<li><b>${esc(x.company)}</b><span>${esc(x.role)}</span><em>${esc(x.period)}</em></li>`).join('')}</ul>
+      <h3>Education</h3>
+      <ul class="skim-list">${d.education.map((e) => `<li><b>${esc(e.degree)}</b><span>${esc(e.school)}</span><em>${esc(e.period)}</em></li>`).join('')}</ul>
+      <h3>Builds</h3>
+      <ul class="skim-list">${d.builds.map((b) => `<li><b>${esc(b.name)}</b><span>${esc(b.kind)}</span><em>${esc(b.status)}</em></li>`).join('')}</ul>
+      <div class="skim-cta">
+        <a href="cv.html" class="btn btn-primary" data-track="cv_opened" data-track-from="skim">${icon('download', 18)}<span>Get my CV</span></a>
+        <a href="mailto:${esc(p.email)}" class="btn btn-outline" data-track="contact_clicked" data-track-channel="email_skim">${icon('mail', 18)}<span>Email me</span></a>
+      </div>`;
+  }
+
+
+
+
 
   function renderExperience(d) {
     return `
@@ -132,7 +181,7 @@
         <div class="timeline">
           <div class="timeline-line"></div>
           ${d.experience.map((x, i) => `
-          <div class="timeline-item ${i % 2 ? 'left' : 'right'}">
+          <div class="timeline-item ${i % 2 ? 'left' : 'right'}" data-idx="${i}">
             <div class="timeline-marker"><div class="marker-inner"></div></div>
             <div class="timeline-content glass-card" data-card="${esc(x.company)}">
               <div class="timeline-header">
@@ -151,18 +200,19 @@
 
   function renderImpact(d) {
     return `
-    <section id="impact" class="section" data-scene="impact" data-name="Impact">
+    <section id="impact" class="section" data-scene="impact" data-name="Proof">
       <div class="container">
-        ${header('Impact', 'Why me')}
+        ${header('Proof', 'Every number, labelled')}
+        <p class="kinds-legend">${Object.keys(KINDS).map((k) => badge(k, true)).join('')}<span>Tap a label to see what it means.</span></p>
         <div class="impact-grid">
-          ${d.impact.map((m) => `
-          <div class="impact-card glass-card depth-card" data-card="${esc(m.title)}">
+          ${d.impact.map((m, i) => `
+          <div class="impact-card glass-card depth-card" data-card="${esc(m.title)}" data-idx="${i}">
             <div class="impact-glow"></div>
             <div class="impact-icon">${icon(m.icon, 36)}</div>
             <div class="impact-value"><span class="impact-prefix">${esc(m.prefix)}</span><span class="impact-number" data-target="${Number(m.value) || 0}">0</span><span class="impact-suffix">${esc(m.suffix)}</span></div>
             <h3>${esc(m.title)}</h3>
             <p>${esc(m.text)}</p>
-            <span class="impact-note${/project/i.test(m.note) ? ' is-projected' : ''}">${esc(m.note)}</span>
+            <div class="impact-foot">${badge(m.kind)}${KINDS[m.kind] && KINDS[m.kind].label.toLowerCase() === String(m.note).toLowerCase() ? '' : `<span class="impact-note">${esc(m.note)}</span>`}</div>
           </div>`).join('')}
         </div>
       </div>
@@ -176,7 +226,7 @@
         ${header('Selected work', 'Problems I have solved')}
         <div class="projects-grid">
           ${d.projects.map((p, i) => `
-          <article class="project-card glass-card depth-card" data-card="${esc(p.title)}">
+          <article class="project-card glass-card depth-card" data-card="${esc(p.title)}" data-idx="${i}">
             <div class="project-number">${String(i + 1).padStart(2, '0')}</div>
             <div class="project-category-badge">${esc(p.kicker)}</div>
             <h3>${esc(p.title)}</h3>
@@ -194,12 +244,13 @@
 
   function renderBuilds(d) {
     return `
-    <section id="builds" class="section" data-scene="builds" data-name="Builds">
+    <section id="builds" class="section" data-scene="builds" data-name="Agents">
       <div class="container">
-        ${header('Side builds', 'Things I build for fun')}
+        ${header('Side builds', 'The agents behind this page')}
+        <div id="agentsHost" class="agents-host"></div>
         <div class="builds-grid">
-          ${d.builds.map((b) => `
-          <article class="build-card glass-card depth-card" data-card="${esc(b.name)}">
+          ${d.builds.map((b, i) => `
+          <article class="build-card glass-card depth-card" data-card="${esc(b.name)}" data-idx="${i}">
             <span class="build-status"><span class="status-dot"></span>${esc(b.status)}</span>
             <h3>${esc(b.name)}</h3>
             <p class="build-kind">${esc(b.kind)}</p>
@@ -211,28 +262,7 @@
     </section>`;
   }
 
-  function renderMethod(d) {
-    const m = d.method;
-    return `
-    <section id="method" class="section" data-scene="method" data-name="Method">
-      <div class="container">
-        ${header('How I work', 'My method')}
-        <div class="method-layout">
-          <div class="method-side">
-            <blockquote class="method-quote">“${esc(m.quote)}”</blockquote>
-            <div class="beliefs">${m.beliefs.map((b) => `<span class="belief">${esc(b)}</span>`).join('')}</div>
-          </div>
-          <ol class="steps">
-            ${m.steps.map((s, i) => `
-            <li class="step glass-card">
-              <span class="step-num">${String(i + 1).padStart(2, '0')}</span>
-              <div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>
-            </li>`).join('')}
-          </ol>
-        </div>
-      </div>
-    </section>`;
-  }
+
 
   function renderSkills(d) {
     return `
@@ -261,8 +291,8 @@
         ${header('Education & leadership', 'Where I learned')}
         <div class="edu-layout">
           <div class="edu-grid">
-            ${d.education.map((e) => `
-            <div class="edu-card glass-card depth-card" data-card="${esc(e.school)}">
+            ${d.education.map((e, i) => `
+            <div class="edu-card glass-card depth-card" data-card="${esc(e.school)}" data-idx="${i}">
               <div class="edu-icon">${icon('cap', 32)}</div>
               <span class="edu-badge">${esc(e.period)}</span>
               <h3>${esc(e.degree)}</h3>
@@ -271,8 +301,8 @@
             </div>`).join('')}
           </div>
           <ul class="leadership">
-            ${d.leadership.map((l) => `
-            <li class="lead-item glass-card">
+            ${d.leadership.map((l, i) => `
+            <li class="lead-item glass-card" data-idx="${i}" data-card="${esc(l.title)}">
               <span class="lead-icon">${icon('trophy', 20)}</span>
               <div><h3>${esc(l.title)}</h3><p>${esc(l.text)}</p></div>
             </li>`).join('')}
@@ -301,6 +331,8 @@
               ${icon('download', 28)}<span class="contact-label">CV</span><span class="contact-value">View &amp; download</span>
             </a>
           </div>
+
+          <div id="visitMapHost" class="visit-host"></div>
 
           <form class="note-card glass-card" id="noteForm" novalidate>
             <div class="note-head">
@@ -332,19 +364,61 @@
     <div class="container">
       <span class="footer-logo">SHN<span class="logo-dot"></span></span>
       <p>© ${new Date().getFullYear()} ${esc(d.person.name)} · Updated ${fmtDate(d.meta.updated)}</p>
-      <p class="footer-privacy">Privacy-friendly analytics show me which parts are useful. No ads, no data selling.</p>
+      <p class="footer-privacy">Privacy-friendly analytics show me which parts are useful. No ads, no data selling. <button type="button" class="link-btn" data-xray-open data-track="xray_opened" data-track-from="footer">See exactly what is tracked</button></p>
     </div>`;
   }
 
   function render(d) {
+    KINDS = d.claimKinds || {};
     document.title = d.meta.title || document.title;
     $('#navLinks').innerHTML = NAV.map(([id, label], i) =>
       `<a href="#${id}" class="nav-link${i ? '' : ' active'}" data-track="nav_clicked" data-track-target="${id}">${label}</a>`).join('');
     $('#app').innerHTML = [
-      renderHero(d), renderMarquee(d), renderNow(d), renderExperience(d), renderImpact(d), renderProjects(d),
-      renderBuilds(d), renderMethod(d), renderSkills(d), renderEducation(d), renderContact(d),
+      renderHero(d), renderStory(d), renderImpact(d), renderExperience(d), renderProjects(d),
+      renderBuilds(d), renderSkills(d), renderEducation(d), '<div id="fitHost"></div>', renderContact(d),
     ].join('');
+    $('#railHost').innerHTML = renderRail(d);
+    $('#skimBody').innerHTML = renderSkim(d);
     $('#footer').innerHTML = renderFooter(d);
+  }
+
+  /* claim badges open a small definition card (KPI-card style) */
+  function initClaims() {
+    let tip = null;
+    const close = () => { if (tip) { tip.remove(); tip = null; } };
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.claim');
+      if (!b) { if (tip && !e.target.closest('.claim-tip')) close(); return; }
+      e.stopPropagation();
+      const k = KINDS[b.dataset.kind];
+      const was = tip && tip.dataset.for === b.dataset.kind && tip._btn === b;
+      close();
+      if (was || !k) return;
+      tip = document.createElement('div');
+      tip.className = `claim-tip claim-tip--${b.dataset.kind}`;
+      tip.setAttribute('role', 'tooltip');
+      tip.dataset.for = b.dataset.kind;
+      tip._btn = b;
+      tip.innerHTML = `<b>${esc(k.label)}</b><span>${esc(k.text)}</span><em>Every number on this page carries one of these labels.</em>`;
+      document.body.appendChild(tip);
+      const r = b.getBoundingClientRect();
+      const w = Math.min(260, innerWidth - 24);
+      tip.style.width = w + 'px';
+      tip.style.left = clamp(r.left + r.width / 2 - w / 2, 12, innerWidth - w - 12) + 'px';
+      tip.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    window.addEventListener('resize', close);
+  }
+
+  /* 30-second version */
+  function initSkim() {
+    const dlg = $('#skim');
+    if (!dlg || !dlg.showModal) return;
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#skimOpen')) { dlg.showModal(); return; }
+      if (e.target.closest('[data-skim-close]') || e.target === dlg) dlg.close();
+    });
   }
 
   /* ---------------- shared input state ---------------- */
@@ -584,6 +658,185 @@
       return a;
     }
 
+    /* ----- shared per-particle randoms (so every shape is deterministic per particle) ----- */
+    const R1 = new Float32Array(COUNT), R2 = new Float32Array(COUNT), R3 = new Float32Array(COUNT), R4 = new Float32Array(COUNT);
+    const G1 = new Float32Array(COUNT), G2 = new Float32Array(COUNT), G3 = new Float32Array(COUNT);
+    for (let i = 0; i < COUNT; i++) {
+      R1[i] = Math.random(); R2[i] = Math.random(); R3[i] = Math.random(); R4[i] = Math.random();
+      G1[i] = gauss(); G2[i] = gauss(); G3[i] = gauss();
+    }
+    const TAU = Math.PI * 2;
+    const smooth = (x) => x * x * (3 - 2 * x);
+    const groups = {};   // shape -> Float32Array of colour groups (0 gradient, 1 highlight, 2 muted, 3 accent)
+
+    /* chaos: clumps and strays, like cases piling up in a broken process */
+    function makeChaos() {
+      const a = new Float32Array(COUNT * 3);
+      const centers = [];
+      for (let c = 0; c < 9; c++) centers.push([rnd(-2.8, 2.8), rnd(-2, 2), rnd(-1.6, 1.6)]);
+      for (let i = 0; i < COUNT; i++) {
+        if (R1[i] < 0.55) {
+          const c = centers[i % centers.length], sp = 0.25 + R4[i] * 0.4;
+          a[i * 3] = c[0] + G1[i] * sp; a[i * 3 + 1] = c[1] + G2[i] * sp; a[i * 3 + 2] = c[2] + G3[i] * sp;
+        } else {
+          a[i * 3] = (R2[i] - 0.5) * 7.2; a[i * 3 + 1] = (R3[i] - 0.5) * 5.4; a[i * 3 + 2] = (R4[i] - 0.5) * 4.2;
+        }
+      }
+      return a;
+    }
+
+    /* spaghetti diagram: tangled closed loops, cases wandering */
+    const LOOPS = [];
+    for (let k = 0; k < 7; k++) {
+      const n = () => 1 + Math.floor(Math.random() * 3);
+      LOOPS.push([n(), rnd(0, TAU), n(), rnd(0, TAU), n(), rnd(0, TAU), n(), rnd(0, TAU), n(), rnd(0, TAU), rnd(1.4, 2.1), rnd(1.1, 1.6)]);
+    }
+    function spaghettiAt(i, s, out) {
+      const L = LOOPS[i % LOOPS.length], th = s * TAU;
+      out[0] = L[10] * Math.sin(L[0] * th + L[1]) + 0.75 * Math.sin(L[2] * th + L[3]) + G1[i] * 0.045;
+      out[1] = L[11] * Math.sin(L[4] * th + L[5]) + 0.55 * Math.cos(L[6] * th + L[7]) + G2[i] * 0.045;
+      out[2] = 1.1 * Math.sin(L[8] * th + L[9]) + G3[i] * 0.045;
+    }
+
+    /* waffle: 1,000 cells, the first 327 lit (32.7% straight-through) */
+    function makeWaffle() {
+      const a = new Float32Array(COUNT * 3), g = new Float32Array(COUNT);
+      const COLS = 40, ROWS = 25, P = 0.13, CELL = 0.08;
+      for (let i = 0; i < COUNT; i++) {
+        const c = i % 1000, col = Math.floor(c / ROWS), row = c % ROWS;
+        a[i * 3] = (col - (COLS - 1) / 2) * P + (R2[i] - 0.5) * CELL;
+        a[i * 3 + 1] = (row - (ROWS - 1) / 2) * P + (R3[i] - 0.5) * CELL;
+        a[i * 3 + 2] = G1[i] * 0.02;
+        g[i] = c < 327 ? 1 : 2;
+      }
+      groups.waffle = g;
+      return a;
+    }
+
+    /* fishbone: bones sized by share of complaints (45% / 30% / rest) */
+    function makeFishbone() {
+      const a = new Float32Array(COUNT * 3), g = new Float32Array(COUNT);
+      const segs = [];
+      const bone = (xs, up, len, share, grp) => {
+        const x1 = xs - len * 0.55, y1 = (up ? 1 : -1) * len * 0.85;
+        segs.push({ x0: xs, y0: 0, x1, y1, w: share * 0.8, th: 0.025 + share * 0.11, g: grp });
+        if (share > 0.2) [0.35, 0.6, 0.85].forEach((t) => {
+          const bx = xs + (x1 - xs) * t, by = y1 * t;
+          segs.push({ x0: bx, y0: by, x1: bx - 0.55, y1: by, w: share * 0.06, th: 0.02, g: grp });
+        });
+      };
+      segs.push({ x0: -2.9, y0: 0, x1: 2.1, y1: 0, w: 0.12, th: 0.035, g: 0 });
+      bone(1.3, true, 2.5, 0.45, 1);      // delivery delays 45%
+      bone(0.6, false, 2.15, 0.30, 3);    // support issues 30%
+      bone(-0.3, true, 1.35, 0.0625, 2);
+      bone(-1.7, true, 1.15, 0.0625, 2);
+      bone(-1.0, false, 1.25, 0.0625, 2);
+      bone(-2.3, false, 1.0, 0.0625, 2);
+      const head = 0.07;
+      const total = segs.reduce((s2, sg) => s2 + sg.w, 0) + head;
+      for (let i = 0; i < COUNT; i++) {
+        let pick = R1[i] * total, x, y, z = G3[i] * 0.06, grp = 0;
+        if (pick < head) {           // the head: the problem being fixed
+          const u = R2[i], hw = (1 - u) * 0.75 * (R3[i] * 2 - 1);
+          x = 2.1 + u * 0.95; y = hw; grp = 0;
+        } else {
+          pick -= head;
+          let sg = segs[segs.length - 1];
+          for (const s2 of segs) { pick -= s2.w; if (pick <= 0) { sg = s2; break; } }
+          const t = R2[i];
+          x = sg.x0 + (sg.x1 - sg.x0) * t + G1[i] * sg.th;
+          y = sg.y0 + (sg.y1 - sg.y0) * t + G2[i] * sg.th;
+          grp = sg.g;
+        }
+        a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z; g[i] = grp;
+      }
+      groups.fishbone = g;
+      return a;
+    }
+
+    /* three options as three lanes: the status quo queues and wobbles */
+    const LANE = [
+      { y: 1.3, sp: 0.035, wob: 0.3, r: 0.2, g: 2 },
+      { y: 0, sp: 0.075, wob: 0.1, r: 0.12, g: 3 },
+      { y: -1.3, sp: 0.14, wob: 0, r: 0.07, g: 1 },
+    ];
+    function lanesAt(i, t, out) {
+      const L = LANE[i % 3];
+      let u = (R1[i] + t * L.sp * (0.85 + R2[i] * 0.3)) % 1;
+      if (L.wob > 0.2) u = (u + 0.05 * Math.sin(u * TAU * 4)) % 1;   // queues bunch up
+      const x = -3 + 6 * u;
+      out[0] = x;
+      out[1] = L.y + L.wob * Math.sin(x * 2.1 + t * 0.8 + R3[i]) + G1[i] * L.r;
+      out[2] = G2[i] * L.r;
+    }
+    const groupLanes = () => { const g = new Float32Array(COUNT); for (let i = 0; i < COUNT; i++) g[i] = LANE[i % 3].g; groups.lanes = g; };
+
+    /* decision tree: every case routed down its branch by a rule */
+    const TX = [-3, -1.1, 0.8, 2.7];
+    const TREE_Y = [[0], [1.4, -1.4], [2.1, 0.7, -0.7, -2.1], [2.45, 1.75, 1.05, 0.35, -0.35, -1.05, -1.75, -2.45]];
+    function treeAt(i, t, out) {
+      if (R4[i] < 0.12) {   // nodes
+        const lv = Math.floor(R2[i] * 4), ys = TREE_Y[lv], y = ys[Math.floor(R3[i] * ys.length)];
+        out[0] = TX[lv] + G1[i] * 0.07; out[1] = y + G2[i] * 0.07; out[2] = G3[i] * 0.07;
+        return;
+      }
+      const leaf = Math.floor(R1[i] * 8);
+      const u = (R2[i] + t * (0.08 + R3[i] * 0.05)) % 1;
+      const seg = Math.min(Math.floor(u * 3), 2), lt = u * 3 - seg;
+      const ya = TREE_Y[seg][leaf >> (3 - seg)], yb = TREE_Y[seg + 1][leaf >> (2 - seg)];
+      out[0] = TX[seg] + (TX[seg + 1] - TX[seg]) * lt + G1[i] * 0.03;
+      out[1] = ya + (yb - ya) * smooth(lt) + G2[i] * 0.03;
+      out[2] = G3[i] * 0.03;
+    }
+    const groupTree = () => { const g = new Float32Array(COUNT); for (let i = 0; i < COUNT; i++) g[i] = R4[i] < 0.12 ? 0 : (Math.floor(R1[i] * 8) >= 6 ? 3 : 1); groups.tree = g; };
+
+    /* automated pipeline: the clean path flows; exceptions peel off to people */
+    const mainY = (x) => 0.5 + 0.15 * Math.sin(x * 0.9);
+    function pipelineAt(i, t, out) {
+      const r = R4[i];
+      if (r < 0.05) {          // the people station: a ring of humans in the loop
+        const a2 = R2[i] * TAU, rr = 0.38 + G1[i] * 0.04;
+        out[0] = 2.45 + Math.cos(a2 + t * 0.3) * rr; out[1] = -1.4 + Math.sin(a2 + t * 0.3) * rr; out[2] = G2[i] * 0.05;
+        return;
+      }
+      if (r < 0.07) {          // the rule gate
+        out[0] = -0.8 + G1[i] * 0.03; out[1] = mainY(-0.8) + (R2[i] - 0.5) * 0.9; out[2] = G2[i] * 0.03;
+        return;
+      }
+      const exc = R1[i] < 0.18;
+      const u = (R2[i] + t * (exc ? 0.07 : 0.15) * (0.9 + R3[i] * 0.2)) % 1;
+      if (!exc) {
+        const x = -3.4 + 6.8 * u;
+        out[0] = x; out[1] = mainY(x) + G1[i] * 0.07; out[2] = G2[i] * 0.07;
+      } else {
+        const x = -3.4 + 5.6 * u;
+        const k = x < -0.8 ? 0 : x > 0.5 ? 1 : smooth((x + 0.8) / 1.3);
+        out[0] = x; out[1] = mainY(x) * (1 - k) + -1.4 * k + G1[i] * 0.06; out[2] = G2[i] * 0.06;
+      }
+    }
+    const groupPipeline = () => { const g = new Float32Array(COUNT); for (let i = 0; i < COUNT; i++) g[i] = R4[i] < 0.05 ? 3 : R4[i] < 0.07 ? 0 : (R1[i] < 0.18 ? 3 : 1); groups.pipeline = g; };
+
+    /* agent rings: the real roster, one bright clump per agent (counts from kingdom.json) */
+    function makeRings(counts) {
+      const a = new Float32Array(COUNT * 3), g = new Float32Array(COUNT);
+      const n = counts.length, radii = counts.map((_, k) => 0.5 + k * 0.4);
+      const tot = radii.reduce((s2, r) => s2 + r, 0);
+      for (let i = 0; i < COUNT; i++) {
+        let pick = R1[i] * tot, k = n - 1;
+        for (let j = 0; j < n; j++) { pick -= radii[j]; if (pick <= 0) { k = j; break; } }
+        const r = radii[k];
+        let ang = R2[i] * TAU, clump = R3[i] < 0.32;
+        if (clump) ang = (Math.floor(R4[i] * counts[k]) / counts[k]) * TAU + k * 0.7;
+        const rr = r + (clump ? G1[i] * 0.05 : G1[i] * 0.015);
+        a[i * 3] = Math.cos(ang) * rr + (clump ? G3[i] * 0.04 : 0);
+        a[i * 3 + 1] = G2[i] * (clump ? 0.05 : 0.015);
+        a[i * 3 + 2] = Math.sin(ang) * rr;
+        g[i] = clump ? 1 : 0;
+      }
+      groups.rings = g;
+      return a;
+    }
+
     const shapes = {
       sphere: makeSphere(2.3),
       helix: makeHelix(),
@@ -593,7 +846,34 @@
       wave: makeWave(),
       bars: makeBars(),
       galaxy: makeGalaxy(),
+      chaos: makeChaos(),
+      waffle: makeWaffle(),
+      fishbone: makeFishbone(),
+      rings: makeRings([2, 3, 1, 7, 3, 9, 5, 5]),
     };
+    groupLanes(); groupTree(); groupPipeline();
+    const chaosBase = shapes.chaos;
+    const zero = new Float32Array(COUNT * 3);
+    shapes.spaghetti = zero; shapes.lanes = zero; shapes.tree = zero; shapes.pipeline = zero;
+
+    /* moving shapes: target computed per frame */
+    const DYN = {
+      chaos(i, t, o) {
+        const i3 = i * 3, w = 0.7 + R2[i] * 1.8, ph = R3[i] * TAU;
+        o[0] = chaosBase[i3] + Math.sin(t * w + ph) * 0.22;
+        o[1] = chaosBase[i3 + 1] + Math.sin(t * w * 1.3 + ph * 2) * 0.22;
+        o[2] = chaosBase[i3 + 2] + Math.cos(t * w * 0.8 + ph) * 0.22;
+      },
+      spaghetti(i, t, o) { spaghettiAt(i, (R1[i] + t * (0.012 + R2[i] * 0.02)) % 1, o); },
+      lanes: lanesAt,
+      tree: treeAt,
+      pipeline: pipelineAt,
+    };
+    function setRoster(counts) {
+      if (!counts || !counts.length) return;
+      shapes.rings = makeRings(counts);
+      if (currentShape === 'rings') { target = shapes.rings; setGroups('rings'); }
+    }
 
     /* ----- particle system ----- */
     const positions = new Float32Array(COUNT * 3);
@@ -613,6 +893,9 @@
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute('aRandom', new THREE.BufferAttribute(aRandom, 1));
     geometry.setAttribute('aScale', new THREE.BufferAttribute(aScale, 1));
+    const aGroupA = new Float32Array(COUNT), aGroupB = new Float32Array(COUNT);
+    geometry.setAttribute('aGroupA', new THREE.BufferAttribute(aGroupA, 1));
+    geometry.setAttribute('aGroupB', new THREE.BufferAttribute(aGroupB, 1));
 
     const uniforms = {
       uTime: { value: 0 },
@@ -623,6 +906,9 @@
       uExplode: { value: 0 },
       uOpacity: { value: 1 },
       uRadial: { value: 0 },
+      uOrder: { value: 0 },
+      uGroupT: { value: 1 },
+      uOrderColor: { value: new THREE.Color('#22D3EE') },
       uColorA: { value: new THREE.Color('#6366F1') },
       uColorB: { value: new THREE.Color('#22D3EE') },
       uColorC: { value: new THREE.Color('#EC4899') },
@@ -644,10 +930,23 @@
         uniform vec3 uColorA;
         uniform vec3 uColorB;
         uniform vec3 uColorC;
+        uniform float uOrder;
+        uniform float uGroupT;
+        uniform vec3 uOrderColor;
         attribute float aRandom;
         attribute float aScale;
+        attribute float aGroupA;
+        attribute float aGroupB;
         varying vec3 vColor;
         varying float vAlpha;
+
+        vec3 groupColor(float g, vec3 grad) {
+          if (g < 0.5) return grad;
+          if (g < 1.5) return uColorB * 1.15;
+          if (g < 2.5) return uColorA * 0.7;
+          return uColorC * 1.1;
+        }
+        float groupAlpha(float g) { return (g > 1.5 && g < 2.5) ? 0.5 : 1.0; }
 
         void main() {
           vec3 p = position;
@@ -661,18 +960,24 @@
           vec2 d = ndc - uMouse;
           d.x *= uAspect;
           float force = (1.0 - smoothstep(0.0, 0.42, length(d))) * uMouseStrength;
-          mv.xy += normalize(d + vec2(0.00001)) * force * 1.1;
+          // order: near the cursor, cases snap into a screen-aligned grid
+          vec2 snapped = floor(mv.xy / 0.26 + 0.5) * 0.26;
+          mv.xy = mix(mv.xy, snapped, clamp(force * 1.6, 0.0, 1.0) * uOrder);
+          mv.xy += normalize(d + vec2(0.00001)) * force * 1.1 * (1.0 - uOrder);
           gl_Position = projectionMatrix * mv;
 
           float depth = -mv.z;
-          gl_PointSize = uSize * aScale * (1.0 + force * 1.8) / depth;
+          gl_PointSize = uSize * aScale * (1.0 + force * 1.8 * (1.0 - uOrder * 0.6)) / depth;
 
           float t = mix(smoothstep(-2.6, 2.6, position.y), smoothstep(0.0, 4.6, length(position.xz)), uRadial);
-          vec3 col = mix(uColorA, uColorB, t);
-          col = mix(col, uColorC, step(0.9, aRandom) * 0.9);
-          col += vec3(force * 0.7);
+          vec3 grad = mix(uColorA, uColorB, t);
+          grad = mix(grad, uColorC, step(0.9, aRandom) * 0.9);
+          vec3 col = mix(groupColor(aGroupA, grad), groupColor(aGroupB, grad), uGroupT);
+          float ga = mix(groupAlpha(aGroupA), groupAlpha(aGroupB), uGroupT);
+          col = mix(col, uOrderColor * 1.3, clamp(force * 1.8, 0.0, 1.0) * uOrder);
+          col += vec3(force * 0.7 * (1.0 - uOrder));
           vColor = col;
-          vAlpha = smoothstep(18.0, 5.0, depth) * (0.5 + 0.5 * aRandom);
+          vAlpha = smoothstep(18.0, 5.0, depth) * (0.5 + 0.5 * aRandom) * ga;
         }
       `,
       fragmentShader: /* glsl */`
@@ -783,6 +1088,7 @@
     /* ----- floating wireframe geometry (parallax with scroll) ----- */
     const floaterGroup = new THREE.Group();
     scene.add(floaterGroup);
+    floaterGroup.visible = false;   // v2: no decoration; every particle shape now carries data
     const polyGeos = [
       new THREE.IcosahedronGeometry(0.7, 0),
       new THREE.OctahedronGeometry(0.65, 0),
@@ -820,71 +1126,101 @@
     layoutFloaters();
 
     /* ----- per-section scene settings ----- */
+    const STORY = { x: 2.6, my: 1.55, ms: 0.56, mop: 0.95, op: 0.95, face: true, halo: 0, radial: 0, rotX: 0 };
     const SCENES = {
-      hero:       { shape: 'sphere',  x: 2.9,  y: 0,    s: 1,    rotX: 0.15, op: 1,    radial: 0, halo: 1, spin: 1,   colors: ['#6366F1', '#22D3EE', '#EC4899'] },
-      now:        { shape: 'sphere',  x: 0,    y: 0,    s: 0.85, rotX: 0.15, op: 0.5,  radial: 0, halo: 1, spin: 1,   colors: ['#818CF8', '#22D3EE', '#F472B6'] },
-      experience: { shape: 'helix',   x: 3.4,  y: 0,    s: 0.95, rotX: 0.1,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#8B5CF6', '#22D3EE', '#F472B6'] },
+      hero:       { shape: 'chaos',   x: 2.4,  y: 0,    s: 1,    rotX: 0.1,  op: 1,    mop: 0.5, my: 0.3, radial: 0, halo: 0, spin: 0.12, order: 1, colors: ['#F59E0B', '#F43F5E', '#818CF8'] },
+      spaghetti:  Object.assign({}, STORY, { shape: 'spaghetti', s: 0.85, face: false, rotX: 0.2, spin: 0.15, colors: ['#F59E0B', '#FB7185', '#22D3EE'] }),
+      waffle:     Object.assign({}, STORY, { shape: 'waffle',   x: -2.7, s: 0.9, colors: ['#F59E0B', '#22D3EE', '#A78BFA'] }),
+      fishbone:   Object.assign({}, STORY, { shape: 'fishbone', x: 2.5, s: 0.82, colors: ['#818CF8', '#F43F5E', '#FBBF24'] }),
+      lanes:      Object.assign({}, STORY, { shape: 'lanes',    x: -2.6, s: 0.85, colors: ['#F59E0B', '#22D3EE', '#A78BFA'] }),
+      tree:       Object.assign({}, STORY, { shape: 'tree',     x: 2.5, s: 0.82, colors: ['#6366F1', '#22D3EE', '#F472B6'] }),
+      pipeline:   Object.assign({}, STORY, { shape: 'pipeline', x: -2.4, s: 0.85, colors: ['#6366F1', '#22D3EE', '#F472B6'] }),
       impact:     { shape: 'bars',    x: 0,    y: -0.2, s: 0.95, rotX: 0.35, op: 0.6,  radial: 0, halo: 0, spin: 0.7, colors: ['#10B981', '#22D3EE', '#FBBF24'] },
+      experience: { shape: 'helix',   x: 3.4,  y: 0,    s: 0.95, rotX: 0.1,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#8B5CF6', '#22D3EE', '#F472B6'] },
       projects:   { shape: 'wave',    x: 0,    y: -1.4, s: 1,    rotX: 0.55, op: 0.6,  radial: 0, halo: 0, spin: 0.3, colors: ['#6366F1', '#EC4899', '#22D3EE'] },
-      builds:     { shape: 'knot',    x: -3.4, y: 0,    s: 0.9,  rotX: 0.3,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#818CF8', '#FBBF24'] },
-      method:     { shape: 'lattice', x: 3.3,  y: 0,    s: 0.95, rotX: 0.45, op: 0.7,  radial: 0, halo: 0, spin: 0.6, colors: ['#A78BFA', '#22D3EE', '#F472B6'] },
+      builds:     { shape: 'rings',   x: -2.9, y: 0.3,  s: 0.8,  rotX: 1.15, op: 0.32, radial: 0, halo: 0, spin: 0.2, colors: ['#6366F1', '#FBBF24', '#22D3EE'] },
       skills:     { shape: 'galaxy',  x: 0,    y: 0,    s: 1.1,  rotX: 0.9,  op: 0.7,  radial: 1, halo: 0, spin: 1,   colors: ['#F0ABFC', '#6366F1', '#22D3EE'] },
       education:  { shape: 'torus',   x: -3.2, y: 0,    s: 0.9,  rotX: 1.1,  op: 0.7,  radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#6366F1', '#FBBF24'] },
+      fit:        { shape: 'lattice', x: 3.3,  y: 0,    s: 0.9,  rotX: 0.45, op: 0.6,  radial: 0, halo: 0, spin: 0.6, colors: ['#A78BFA', '#22D3EE', '#F472B6'] },
       contact:    { shape: 'sphere',  x: 0,    y: 0.2,  s: 1.15, rotX: 0.15, op: 0.55, radial: 0, halo: 1, spin: 1,   colors: ['#6366F1', '#22D3EE', '#EC4899'] },
     };
 
     let currentId = null;
+    let currentShape = null;
     let target = null;
-    let waveDyn = false;
     let baseRotX = 0.15;
     let spinMul = 1;
     let spinBurst = 0;
+    let face = false;
+    const flow = { settle: 1 };
+    const prevT = new Float32Array(COUNT * 3);
+    const tmp = new Float32Array(3);
 
     const xFactor = () => (isSmall() ? 0 : clamp((camera.aspect - 1) / 0.6, 0, 1));
-    const opFactor = () => (isSmall() ? 0.4 : 1);
+    const opFactor = (cfg) => (isSmall() ? (cfg.mop != null ? cfg.mop / cfg.op : 0.4) : 1);
     const haloFactor = () => (isSmall() ? 0.45 : 1);
 
     function place(cfg, instant) {
       const x = cfg.x * xFactor();
-      const s = cfg.s * (isSmall() ? 0.8 : 1);
+      const y = cfg.y || 0;
+      const yy = isSmall() && cfg.my != null ? cfg.my : y;
+      const s = cfg.s * (isSmall() ? (cfg.ms || 0.8) : 1);
       if (!hasGSAP || instant) {
-        group.position.set(x, cfg.y, 0);
+        group.position.set(x, yy, 0);
         group.scale.setScalar(s);
         return;
       }
-      gsap.to(group.position, { x, y: cfg.y, duration: 2, ease: 'power3.inOut', overwrite: true });
+      gsap.to(group.position, { x, y: yy, duration: 2, ease: 'power3.inOut', overwrite: true });
       gsap.to(group.scale, { x: s, y: s, z: s, duration: 2, ease: 'power3.inOut', overwrite: true });
+    }
+
+    function setGroups(shape) {
+      aGroupA.set(aGroupB);
+      const g = groups[shape];
+      if (g) aGroupB.set(g); else aGroupB.fill(0);
+      geometry.attributes.aGroupA.needsUpdate = true;
+      geometry.attributes.aGroupB.needsUpdate = true;
+      if (hasGSAP && !reduceMotion) gsap.fromTo(uniforms.uGroupT, { value: 0 }, { value: 1, duration: 1.4, ease: 'power2.inOut' });
+      else uniforms.uGroupT.value = 1;
     }
 
     function setScene(id) {
       const cfg = SCENES[id];
       if (!cfg || currentId === id) return;
       const first = currentId === null;
-      const prevShape = currentId && SCENES[currentId].shape;
+      const prevShape = currentShape;
       currentId = id;
+      currentShape = cfg.shape;
       target = shapes[cfg.shape];
-      waveDyn = cfg.shape === 'wave';
       baseRotX = cfg.rotX;
-      spinMul = cfg.spin;
+      spinMul = cfg.spin || 0;
+      face = !!cfg.face;
       place(cfg, first);
+      if (prevShape !== cfg.shape) setGroups(cfg.shape);
+      if (DYN[cfg.shape] && !reduceMotion) {
+        if (hasGSAP) gsap.fromTo(flow, { settle: 0 }, { settle: 1, duration: 2.2, ease: 'power2.in', overwrite: true });
+        else flow.settle = 1;
+      } else flow.settle = 0;
 
       if (!hasGSAP) {
-        uniforms.uOpacity.value = cfg.op * opFactor();
+        uniforms.uOpacity.value = cfg.op * opFactor(cfg);
         uniforms.uRadial.value = cfg.radial;
+        uniforms.uOrder.value = cfg.order || 0;
         haloState.v = cfg.halo * haloFactor();
         ['uColorA', 'uColorB', 'uColorC'].forEach((k, i) => uniforms[k].value.set(cfg.colors[i]));
         return;
       }
-      gsap.to(uniforms.uOpacity, { value: cfg.op * opFactor(), duration: 1.4, ease: 'power2.out' });
+      gsap.to(uniforms.uOpacity, { value: cfg.op * opFactor(cfg), duration: 1.4, ease: 'power2.out' });
       gsap.to(uniforms.uRadial, { value: cfg.radial, duration: 1.6, ease: 'power2.inOut' });
+      gsap.to(uniforms.uOrder, { value: reduceMotion ? 0 : (cfg.order || 0), duration: 1.2, ease: 'power2.inOut' });
       gsap.to(haloState, { v: cfg.halo * haloFactor(), duration: cfg.halo ? 2 : 0.8, delay: cfg.halo && !first ? 0.6 : 0, ease: 'power2.inOut' });
       if (cfg.halo && prevShape !== 'sphere') gsap.fromTo(halo.scale, { x: 0.4, y: 0.4, z: 0.4 }, { x: 1, y: 1, z: 1, duration: 2.2, ease: 'expo.out' });
       ['uColorA', 'uColorB', 'uColorC'].forEach((k, i) => {
         const c = new THREE.Color(cfg.colors[i]);
         gsap.to(uniforms[k].value, { r: c.r, g: c.g, b: c.b, duration: 1.6, ease: 'power2.inOut' });
       });
-      if (!first && prevShape !== cfg.shape) {
-        spinBurst = 2.2;
+      if (!first && prevShape !== cfg.shape && !reduceMotion) {
+        if (!face) spinBurst = 2.2;
         gsap.fromTo(uniforms.uExplode, { value: 0 }, { value: 0.35, duration: 0.45, ease: 'sine.out', yoyo: true, repeat: 1 });
       }
     }
@@ -902,18 +1238,39 @@
     tickers.push((dt, t) => {
       uniforms.uTime.value = t;
       starUniforms.uTime.value = t;
-      uniforms.uMouse.value.x = lerp(uniforms.uMouse.value.x, mouse.nx, 0.2);
-      uniforms.uMouse.value.y = lerp(uniforms.uMouse.value.y, mouse.ny, 0.2);
-      uniforms.uMouseStrength.value = lerp(uniforms.uMouseStrength.value, mouse.active ? 1 : 0, 0.05);
+      // cursor (or, on touch screens, a slow scan line) brings order to the chaos
+      let mx = mouse.nx, my = mouse.ny, ms = mouse.active ? 1 : 0;
+      if (!finePointer && currentShape === 'chaos' && !reduceMotion) {
+        mx = Math.sin(t * 0.45) * 0.62; my = 0.15 + Math.sin(t * 0.31) * 0.4; ms = 0.9;
+      }
+      uniforms.uMouse.value.x = lerp(uniforms.uMouse.value.x, mx, 0.2);
+      uniforms.uMouse.value.y = lerp(uniforms.uMouse.value.y, my, 0.2);
+      uniforms.uMouseStrength.value = lerp(uniforms.uMouseStrength.value, ms, 0.05);
 
       if (target) {
         const f = Math.min(dt * 60, 3);
+        const dyn = DYN[currentShape];
+        const wave = currentShape === 'wave';
+        const tt = reduceMotion ? 0 : t;
+        const settle = flow.settle;
+        const snapOK = settle > 0.5;
         for (let i = 0, i3 = 0; i < COUNT; i++, i3 += 3) {
-          const k = Math.min(speeds[i] * f, 1);
-          const tx = target[i3], tz = target[i3 + 2];
-          const ty = waveDyn
-            ? Math.sin(tx * 0.8 + t * 1.1) * 0.55 + Math.cos(tz * 1.1 + t * 0.8) * 0.45 + Math.sin((tx + tz) * 0.5 + t * 0.6) * 0.3
-            : target[i3 + 1];
+          let tx, ty, tz;
+          if (dyn) {
+            dyn(i, tt, tmp);
+            tx = tmp[0]; ty = tmp[1]; tz = tmp[2];
+            if (snapOK) {
+              const dx = tx - prevT[i3], dy = ty - prevT[i3 + 1], dz = tz - prevT[i3 + 2];
+              if (dx * dx + dy * dy + dz * dz > 0.8) { positions[i3] = tx; positions[i3 + 1] = ty; positions[i3 + 2] = tz; }
+            }
+            prevT[i3] = tx; prevT[i3 + 1] = ty; prevT[i3 + 2] = tz;
+          } else {
+            tx = target[i3]; tz = target[i3 + 2];
+            ty = wave
+              ? Math.sin(tx * 0.8 + tt * 1.1) * 0.55 + Math.cos(tz * 1.1 + tt * 0.8) * 0.45 + Math.sin((tx + tz) * 0.5 + tt * 0.6) * 0.3
+              : target[i3 + 1];
+          }
+          const k = reduceMotion ? 1 : Math.min((speeds[i] + (0.24 - speeds[i]) * settle) * f, 1);
           positions[i3] += (tx - positions[i3]) * k;
           positions[i3 + 1] += (ty - positions[i3 + 1]) * k;
           positions[i3 + 2] += (tz - positions[i3 + 2]) * k;
@@ -922,10 +1279,17 @@
       }
 
       spinBurst = lerp(spinBurst, 0, 0.03);
-      const velBoost = Math.min(Math.abs(scroll.smoothVel) * 0.0005, 1.5);
-      spinner.rotation.y += dt * (0.14 * spinMul + spinBurst * 0.6 + velBoost);
-      group.rotation.x = lerp(group.rotation.x, baseRotX - mouse.ny * 0.25, 0.04);
-      group.rotation.y = lerp(group.rotation.y, mouse.nx * 0.45, 0.04);
+      if (face) {
+        // flat diagrams face the viewer: unwind to the nearest full turn
+        const goal = Math.round(spinner.rotation.y / (Math.PI * 2)) * Math.PI * 2;
+        spinner.rotation.y = lerp(spinner.rotation.y, goal, 0.05);
+      } else {
+        const velBoost = Math.min(Math.abs(scroll.smoothVel) * 0.0005, 1.5);
+        spinner.rotation.y += dt * (0.14 * spinMul + spinBurst * 0.6 + velBoost);
+      }
+      const tilt = face ? 0.4 : 1;
+      group.rotation.x = lerp(group.rotation.x, baseRotX - mouse.ny * 0.25 * tilt, 0.04);
+      group.rotation.y = lerp(group.rotation.y, mouse.nx * 0.45 * tilt, 0.04);
 
       halo.visible = haloState.v > 0.01;
       if (halo.visible) {
@@ -965,7 +1329,7 @@
     }
     window.addEventListener('resize', resize);
 
-    return { setScene, explode, layout: layoutFloaters };
+    return { setScene, explode, layout: layoutFloaters, setRoster, count: COUNT, colors: (id) => (SCENES[id] || {}).colors, scenes: SCENES, current: () => currentShape };
   }
 
   /* =========================================================
@@ -974,9 +1338,12 @@
   const fmtNum = (n) => Math.round(n).toLocaleString('en-US');
   function countUp(el) {
     const targetVal = parseFloat(el.dataset.target) || 0;
-    if (!hasGSAP || reduceMotion) { el.textContent = fmtNum(targetVal); return; }
+    const dec = parseInt(el.dataset.decimals || '0', 10);
+    const pre = el.dataset.prefix || '', suf = el.dataset.suffix || '';
+    const fmt = (v) => pre + (dec ? v.toFixed(dec) : fmtNum(v)) + suf;
+    if (!hasGSAP || reduceMotion) { el.textContent = fmt(targetVal); return; }
     const o = { v: 0 };
-    gsap.to(o, { v: targetVal, duration: 2.2, ease: 'power3.out', onUpdate: () => { el.textContent = fmtNum(o.v); } });
+    gsap.to(o, { v: targetVal, duration: 2.2, ease: 'power3.out', onUpdate: () => { el.textContent = fmt(o.v); } });
   }
 
   /* =========================================================
@@ -990,14 +1357,16 @@
     if (!hasGSAP) {
       return () => {
         $$('.stat-number, .impact-number').forEach(countUp);
+        $$('.big-num').forEach(countUp);
         $('.hero-name').classList.add('ready');
       };
     }
 
-    const heroBits = ['.welcome-pill', '.hero-greeting', '.hero-titles', '.hero-tagline', '.hero-stats', '.hero-cta'].filter((s) => $(s));
-    gsap.set(nameChars, { opacity: 0, yPercent: 120, rotationX: -100, transformPerspective: 700, transformOrigin: '50% 100%' });
-    gsap.set(heroBits, { opacity: 0, y: 40 });
-    gsap.set(['.navbar', '.scroll-indicator', '.hero-hint', '.hud'], { opacity: 0 });
+    // The name and tagline are already in the HTML at first paint, so they never animate in.
+    // Only what wasn't in the static shell fades up, fast: nothing a recruiter needs waits.
+    const heroBits = ['.welcome-pill', '.hero-now', '.hero-stats', '.hero-cta', '.hero-refresh'].filter((s) => $(s));
+    gsap.set(heroBits, { opacity: 0, y: 24 });
+    gsap.set(['.scroll-indicator', '.chaos-caption', '.hud'], { opacity: 0 });
 
     const reveal = (targets, vars, trigger, start = 'top 85%') => {
       if (!$$(typeof targets === 'string' ? targets : '').length && typeof targets === 'string') return;
@@ -1014,8 +1383,15 @@
 
     gsap.to('.hero-content', { y: -150, opacity: 0, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
 
-    reveal('.now-head', { opacity: 0, y: 30 }, '.now-section');
-    reveal('.now-card', { opacity: 0, y: 80, rotationX: -35, transformPerspective: 1000, stagger: 0.12 }, '.now-grid');
+    $$('.chapter').forEach((ch) => {
+      const card = $('.chapter-card', ch);
+      const side = ch.classList.contains('chapter--right') ? 1 : -1;
+      gsap.from(card, { opacity: 0, x: isSmall() ? 0 : side * 60, y: isSmall() ? 50 : 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: ch, start: 'top 70%' } });
+      const big = $('.big-num', ch);
+      if (big) {
+        ScrollTrigger.create({ trigger: ch, start: 'top 60%', once: true, onEnter: () => countUp(big) });
+      }
+    });
 
     gsap.from('.timeline-line', { scaleY: 0, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: 0.6 } });
     $$('.timeline-item').forEach((item) => {
@@ -1035,9 +1411,7 @@
 
     reveal('.build-card', { opacity: 0, y: 100, rotationY: 30, transformPerspective: 1200, stagger: 0.15 }, '.builds-grid');
 
-    reveal('.method-quote', { opacity: 0, y: 40 }, '.method-layout');
     reveal('.belief', { opacity: 0, scale: 0.6, stagger: 0.1, ease: 'back.out(2)' }, '.beliefs', 'top 90%');
-    reveal('.step', { opacity: 0, x: 80, rotationY: -25, transformPerspective: 1000, stagger: 0.1 }, '.steps');
 
     reveal('.skills-sphere-wrap', { opacity: 0, scale: 0.6, duration: 1.6 }, '.skills-sphere-wrap');
     $$('.skill-group').forEach((g) => {
@@ -1053,18 +1427,12 @@
     reveal('.note-card', { opacity: 0, y: 80, rotationX: -20, transformPerspective: 1200 }, '.note-card', 'top 92%');
 
     return () => {
-      const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
-      if ($('.welcome-pill')) tl.to('.welcome-pill', { opacity: 1, y: 0, duration: 1.2 });
-      tl.to('.hero-greeting', { opacity: 1, y: 0, duration: 1.2 }, $('.welcome-pill') ? '-=0.9' : 0)
-        .to(nameChars, {
-          opacity: 1, yPercent: 0, rotationX: 0, duration: 1.6, stagger: 0.045,
-          onComplete: () => { gsap.set(nameChars, { clearProps: 'transform' }); $('.hero-name').classList.add('ready'); },
-        }, '-=0.9')
-        .to('.hero-titles', { opacity: 1, y: 0, duration: 1.2 }, '-=1.1')
-        .to('.hero-tagline', { opacity: 1, y: 0, duration: 1.2 }, '-=1')
-        .to('.hero-stats', { opacity: 1, y: 0, duration: 1.2, onStart: () => $$('.hero-stats .stat-number').forEach(countUp) }, '-=1')
-        .to('.hero-cta', { opacity: 1, y: 0, duration: 1.2 }, '-=1')
-        .to(['.navbar', '.scroll-indicator', '.hero-hint', '.hud'], { opacity: 1, duration: 1.2, stagger: 0.1 }, '-=1');
+      $('.hero-name').classList.add('ready');
+      void nameChars;
+      gsap.timeline({ defaults: { ease: 'expo.out', duration: 0.9 } })
+        .to(heroBits, { opacity: 1, y: 0, stagger: 0.08 }, 0.05)
+        .add(() => $$('.hero-stats .stat-number').forEach(countUp), 0.15)
+        .to(['.scroll-indicator', '.chaos-caption', '.hud'], { opacity: 1, stagger: 0.1 }, 0.6);
     };
   }
 
@@ -1082,8 +1450,15 @@
       active = el;
       const idx = sections.indexOf(el);
       const id = el.id;
-      const navId = NAV.some(([n]) => n === id) ? id : (id === 'now' ? 'hero' : id === 'education' ? 'skills' : id);
+      const navId = NAV.some(([n]) => n === id) ? id : (/^story-/.test(id) ? 'story-0' : id === 'education' ? 'skills' : id === 'fit' ? 'contact' : id);
       navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + navId));
+      const rail = $('.method-rail');
+      if (rail) {
+        const inStory = /^story-/.test(id);
+        rail.classList.toggle('is-on', inStory);
+        $$('a', rail).forEach((a) => a.classList.toggle('active', inStory && a.getAttribute('href') === '#' + id));
+      }
+      document.dispatchEvent(new CustomEvent('shn:section', { detail: { id, name: el.dataset.name, index: idx } }));
       if (hudNum) hudNum.textContent = String(idx + 1).padStart(2, '0');
       if (hudName) {
         hudName.textContent = el.dataset.name;
@@ -1379,76 +1754,44 @@
   }
 
   /* =========================================================
-     LOADER
-     ========================================================= */
-  function runLoader(ready, onDone) {
-    const loader = $('#loader'), count = $('#loaderCount');
-    const DUR = reduceMotion ? 300 : 1800;
-    const start = performance.now();
-    let fontsDone = !document.fonts;
-    let contentDone = false;
-    ready.then(() => { contentDone = true; }, () => { contentDone = true; });
-    if (document.fonts) {
-      Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]).then(() => { fontsDone = true; });
-    }
-    function finish() {
-      if (hasGSAP) {
-        gsap.to('.loader-inner, .loader-count', { scale: 0.6, opacity: 0, duration: 0.7, ease: 'power3.in' });
-        gsap.fromTo(loader, { clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.2, delay: 0.3, ease: 'expo.inOut', onComplete: () => loader.remove() });
-        gsap.delayedCall(0.75, onDone);
-      } else {
-        loader.remove();
-        onDone();
-      }
-    }
-    (function step(now) {
-      const p = Math.min((now - start) / DUR, 1);
-      count.textContent = Math.round((1 - Math.pow(1 - p, 3)) * 100);
-      if (p < 1 || !fontsDone || !contentDone) { requestAnimationFrame(step); return; }
-      finish();
-    })(start);
-  }
-
-  /* =========================================================
-     BOOT
+     BOOT: no loader. The HTML shell already shows the name and line;
+     content.json fills in the rest as soon as it arrives.
      ========================================================= */
   async function boot() {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    window.scrollTo(0, 0);
-    document.documentElement.style.overflow = 'hidden';
+    if ('scrollRestoration' in history && !location.hash) history.scrollRestoration = 'manual';
+    const t0 = performance.now();
 
     const scene3d = hasTHREE ? createScene() : null;
-    if (!scene3d) { const c = $('#three-canvas'); if (c) c.style.display = 'none'; }
+    if (!scene3d) { const c = $('#three-canvas'); if (c) c.style.display = 'none'; document.documentElement.classList.add('no-webgl'); }
     requestAnimationFrame(frame);
-
-    const contentReady = fetch('content.json', { cache: 'no-cache' }).then((r) => {
-      if (!r.ok) throw new Error('content.json ' + r.status);
-      return r.json();
-    });
-    let playIntro = () => {};
-
-    runLoader(contentReady, () => {
-      document.documentElement.style.overflow = '';
-      playIntro();
-      if (hasGSAP) ScrollTrigger.refresh();
-      if (scene3d) scene3d.layout();
-      if ($('section[data-scene]')) initSectionTracking(scene3d);
-    });
 
     let data;
     try {
-      data = await contentReady;
+      const r = await fetch('content.json', { cache: 'no-cache' });
+      if (!r.ok) throw new Error('content.json ' + r.status);
+      data = await r.json();
     } catch (err) {
-      $('#app').innerHTML = '<section class="section load-error"><div class="container"><h2>Content could not load.</h2><p>Open this site through its web address (or a local web server), not as a file.</p></div></section>';
+      $('#app').insertAdjacentHTML('beforeend', '<section class="section load-error"><div class="container"><h2>Content could not load.</h2><p>Open this site through its web address (or a local web server), not as a file.</p></div></section>');
       return;
     }
 
     render(data);
+    document.documentElement.classList.add('is-rendered');
+    window.SHN = { data, scene: scene3d, t0, A, esc, icon, badge, fmtDate };
+    document.dispatchEvent(new CustomEvent('shn:rendered', { detail: window.SHN }));
+
+    if (scene3d) {
+      $$('.chapter').forEach((ch) => {
+        const c = scene3d.colors(ch.dataset.scene);
+        if (c) c.forEach((v, i) => ch.style.setProperty('--tone-' + 'abc'[i], v));
+      });
+    }
+
     A.init(data.analytics);
     A.watchSections($$('section[data-scene]'));
     A.watchScrollDepth();
 
-    playIntro = initAnimations();
+    const playIntro = initAnimations();
     initNav();
     initCursor();
     initCards();
@@ -1456,9 +1799,23 @@
     initHeroDepth();
     initSphere(data.skills && data.skills.sphere);
     initNoteForm(data);
+    initClaims();
+    initSkim();
+
+    playIntro();
+    if (hasGSAP) ScrollTrigger.refresh();
+    if (scene3d) scene3d.layout();
+    initSectionTracking(scene3d);
+    if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
+    document.dispatchEvent(new CustomEvent('shn:ready', { detail: window.SHN }));
+    let relayout = 0;
+    document.addEventListener('shn:layout', () => {
+      clearTimeout(relayout);
+      relayout = setTimeout(() => { if (hasGSAP) ScrollTrigger.refresh(); if (scene3d) scene3d.layout(); }, 120);
+    });
 
     window.addEventListener('click', (e) => {
-      if (e.target.closest('a, button, input, select, textarea, label, .glass-card, .skills-sphere-wrap, .navbar')) return;
+      if (e.target.closest('a, button, input, select, textarea, label, dialog, .glass-card, .skills-sphere-wrap, .navbar, .chapter-card, .agents-host, .visit-bar, .xray-panel, .fit-card')) return;
       if (scene3d) scene3d.explode();
       A.track('particles_scattered', { section: (e.target.closest('section') || {}).id || 'none' });
       const r = document.createElement('span');
