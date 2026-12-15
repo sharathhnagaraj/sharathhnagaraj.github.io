@@ -210,7 +210,7 @@
   }
 
   /* ---------- assistant dock ---------- */
-  let dock = null, log = null, chips = null, input = null, whisperEl = null, heardEl = null, orbCore = null;
+  let dock = null, log = null, chips = null, input = null, whisperEl = null, heardEl = null, orbCore = null, feedEl = null;
   const ICON_SPK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path class="w1" d="M15.5 8.5a5 5 0 010 7"/><path class="w2" d="M19 5a10 10 0 010 14"/></svg>';
   const ICON_MIC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -237,13 +237,14 @@
           <button type="submit" class="hd-send" aria-label="Ask">↵</button>
         </form>
       </div>
+      <ol class="hd-feed" aria-hidden="true"></ol>
       <p class="hd-whisper" aria-hidden="true"></p>
       <div class="hd-row">
         <button type="button" class="hd-mic hd-mic-out" aria-pressed="false" aria-label="Talk to Shary by voice: say Shary, then your question" title="Voice: say “Shary, …” (V)"${SR ? '' : ' hidden'}>${ICON_MIC}</button>
         <button type="button" class="hd-orb has-core" aria-controls="hdPanel" aria-expanded="false" aria-label="Talk to Shary, the assistant">${ringsSvg('hd-rings')}<canvas class="hd-core" aria-hidden="true"></canvas></button>
       </div>`;
     document.body.appendChild(dock);
-    log = $('.hd-log', dock); chips = $('.hd-chips', dock); input = $('#hdInput', dock); whisperEl = $('.hd-whisper', dock); heardEl = $('.hd-heard', dock);
+    log = $('.hd-log', dock); chips = $('.hd-chips', dock); input = $('#hdInput', dock); whisperEl = $('.hd-whisper', dock); heardEl = $('.hd-heard', dock); feedEl = $('.hd-feed', dock);
     orbCore = mountCore($('.hd-core', dock), { nodes: 44, k: 3, pulses: 3, size: 0.4, glow: false, seed: 11 });
     dock.querySelectorAll('.hd-mic').forEach((b) => b.addEventListener('click', () => { if (mic.on) micStop('button'); else micStart('button'); }));
     $('.hd-orb', dock).addEventListener('click', () => { setOpen(!st.open, 'orb'); if (st.open) { st.pinned = true; if (fine) input.focus({ preventScroll: true }); } });
@@ -313,11 +314,16 @@
       if (i >= plain.length) { clearInterval(st.typing); done(); }
     }, 16);
   }
-  function whisper(text, ms) {
+  function whisper(text, ms, action) {
     if (!whisperEl || st.open || !text) return;
     whisperEl.textContent = text;
-    whisperEl.classList.remove('is-on', 'is-heard'); void whisperEl.offsetWidth; whisperEl.classList.add('is-on');
-    clearTimeout(whisperEl._t); whisperEl._t = setTimeout(() => whisperEl.classList.remove('is-on'), ms || 4200);
+    whisperEl.classList.remove('is-on', 'is-heard', 'is-action'); void whisperEl.offsetWidth; whisperEl.classList.add('is-on');
+    whisperEl.onclick = null;
+    if (action) {
+      whisperEl.classList.add('is-action');
+      whisperEl.onclick = () => { whisperEl.classList.remove('is-on', 'is-action'); whisperEl.onclick = null; action(); };
+    }
+    clearTimeout(whisperEl._t); whisperEl._t = setTimeout(() => { whisperEl.classList.remove('is-on', 'is-action'); whisperEl.onclick = null; }, ms || 4200);
     if (st.voice && !(window.speechSynthesis && speechSynthesis.speaking)) speak(text);
   }
 
@@ -465,12 +471,12 @@
   const kindOf = (k) => (D.claimKinds && D.claimKinds[k]) || { label: k, text: '' };
   const go = (sel) => { const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); };
   // When Shary takes you somewhere, it doesn't also narrate that section.
-  const goSoon = (sel) => { const el = document.querySelector(sel), sec = el && el.closest('section'); if (sec) st.seen.add(sec.id); setTimeout(() => { if (SHN && SHN.reveal && SHN.reveal(sel)) return; go(sel); }, 350); };
+  const goSoon = (sel) => { const el = document.querySelector(sel), sec = el && el.closest('section'); if (sec) { st.seen.add(sec.id); feed(`Moving to ${sec.dataset.name || sec.id}`, 'ok', 4000); } setTimeout(() => { if (SHN && SHN.reveal && SHN.reveal(sel)) return; go(sel); }, 350); };
   const hasFit = () => !!document.getElementById('fit');
   const NEXT = {
     start: () => hasFit()
-      ? [['30-second version', 'quick version'], ['Check my job description', 'fit check'], ['His best work', 'best work'], ['Get his CV', 'cv']]
-      : [['What does he do?', 'about'], ['His best work', 'best work'], ['How was this built?', 'how was this built'], ['Get his CV', 'cv']],
+      ? [['Give me the tour', 'tour'], ['30-second version', 'quick version'], ['Check my job description', 'fit check'], ['His best work', 'best work'], ['Get his CV', 'cv']]
+      : [['Give me the tour', 'tour'], ['What does he do?', 'about'], ['His best work', 'best work'], ['How was this built?', 'how was this built'], ['Get his CV', 'cv']],
     afterAbout: [['His best work', 'best work'], ['How does he work?', 'method'], ['Does he know SQL?', 'does he know SQL']],
     afterImpact: [['Show the case studies', 'projects'], ['How does he work?', 'method'], ['Get his CV', 'cv']],
     afterBuilt: [['Show yourself', 'show yourself'], ['X-ray this page', 'xray'], ['Meet the agents', 'agents'], ['His best work', 'best work']],
@@ -516,6 +522,12 @@
   const INTENTS = [
     { id: 'private', re: /\b(phone|mobile|number to call|whats ?app|salary|ctc|pay|compensation|age|how old|address|notice period|availab\w*|relocat\w*|visa|married|religion|job ?hunt\w*)\b|\bopen to\b|\blooking for (a )?(new )?(job|role|opportunit)|\bnew (job|role|opportunit)|\bswitch(ing)? (jobs?|roles?|compan)/i,
       run: () => ({ say: `That's one for Sharath directly. Email <a href="mailto:${esc(D.person.email)}">${esc(D.person.email)}</a>.`, next: [['Contact', 'contact'], ['Get his CV', 'cv']] }) },
+    { id: 'tour-stop', re: /^(stop|pause|stop the tour|end the tour|enough|that'?s enough)[\s.!]*$/i,
+      run: () => { if (!tour.on) return null; tourStop('asked'); return { say: 'Tour paused. You\'re driving.', next: NEXT.start(), quiet: true }; } },
+    { id: 'tour', re: /\b(tour|walk me through|show me around|guide me|auto-?pilot|take me through it|show me what you can do)\b/i,
+      run: () => { setTimeout(() => tourStart('asked'), 250); return { say: 'Starting the tour. Any key, click or scroll hands control back to you.', next: NEXT.start(), quiet: true }; } },
+    { id: 'resume', re: /^(continue|resume|keep going|go on|carry on|next)( the tour)?[\s.!]*$/i,
+      run: () => { if (tour.on || tour.i === 0) return null; setTimeout(() => tourStart('resume', true), 250); return { say: 'Picking the tour back up.', next: NEXT.start(), quiet: true }; } },
     { id: 'listen-off', re: /^(?:please )?(?:stop listening|stop|mic off|go to sleep|sleep|that'?s all|goodbye|bye|turn off the mic(?:rophone)?)[\s.!]*$/i,
       run: () => { micStop('asked'); return { say: 'Mic off. Press V or tap the mic when you want me again.', next: NEXT.start(), quiet: true }; } },
     { id: 'listen-on', re: /\b(start listening|listen to me|mic on|turn on the mic(rophone)?|voice (mode|control|commands?)|hands[- ]free)\b/i,
@@ -568,7 +580,7 @@
     { id: 'voice', re: /\b(voice|speak|talk to me|mute|unmute|sound)\b/i,
       run: (q) => { const off = /\b(off|mute|stop|quiet)\b/i.test(q); setVoice(!off); return { say: off ? 'Voice off.' : 'Voice on.', next: NEXT.start() }; } },
     { id: 'help', re: /\b(help|what can you do|commands|options|menu)\b|^\?$/i,
-      run: () => ({ say: `Ask me about his roles, his numbers, any skill or tool, how he works, or how this page was built. I can also open his CV, X-ray the page, or take you anywhere on it. Press <kbd>/</kbd> to type${SR ? ', or tap the mic (or press <kbd>V</kbd>) and say “Shary, …”' : ''}.`, next: NEXT.help }) },
+      run: () => ({ say: `Ask me about his roles, his numbers, any skill or tool, how he works, or how this page was built. I can also give you a one-minute tour, open his CV, X-ray the page, or take you anywhere on it. Press <kbd>/</kbd> to type${SR ? ', or tap the mic (or press <kbd>V</kbd>) and say “Shary, …”' : ''}.`, next: NEXT.help }) },
     { id: 'whoami', re: /\b(who|what) are you\b|\byour name\b|\bare you (an? )?(ai|bot|real|human)\b/i,
       run: () => ({ say: `I'm Shary, the AI system Sharath built to run his own work: ${esc(agentCount())} agents. Here I answer only from this page's content, inside your browser. Nothing you type is sent anywhere.`, next: NEXT.afterBuilt }) },
     { id: 'cv', re: /\b(cv|resume|résumé|download)\b/i,
@@ -710,13 +722,288 @@
 
   async function ask(q, via, label, prefix) {
     st.pinned = true;
+    const t0 = performance.now();
+    const fq = feed(`Query · “${clip(label || q, 34)}”`);
     const r = await answer(q);
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    const src = 'content.json' + (FIT && /^(skill|keyword|jd|skills)$/.test(r.id) ? ' + fit.json' : '');
+    fq.done(r.id);
     track('assistant_asked', { intent: r.id, via });
-    if (r.quiet && !st.open) { whisper((prefix || '') + r.say.replace(/<[^>]+>/g, ''), 3200); return; }
+    const tmp = document.createElement('div'); tmp.innerHTML = (prefix || '') + r.say;
+    const plain = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+    if (r.quiet && !st.open) { whisper(plain, 3600); return; }
     setOpen(true, via);
     userSays(label || q);
-    aiSays((prefix || '') + r.say, r.next);
+    aiSays(`<span class="hd-trace">◉ ${esc(src)} · ${esc(r.id)} · ${ms} ms</span>${prefix || ''}${r.say}`, r.next, plain);
   }
+
+  /* ---------- Shary at work: it shows what it's doing, points things out, and drives if you let it ---------- */
+  function feed(text, status, ms) {
+    if (!feedEl || !text || !st.booted) return { done() {} };
+    const li = document.createElement('li');
+    li.innerHTML = '<i class="f-dot"></i><span class="f-t"></span><b class="f-s"></b>';
+    feedEl.appendChild(li);
+    while (feedEl.children.length > 4) feedEl.removeChild(feedEl.firstElementChild);
+    const tEl = li.querySelector('.f-t'), sEl = li.querySelector('.f-s');
+    if (reduce) tEl.textContent = text;
+    else { let i = 0; const iv = setInterval(() => { i += 2; tEl.textContent = text.slice(0, i); if (i >= text.length) clearInterval(iv); }, 12); }
+    const done = (v) => { sEl.textContent = v == null ? 'ok' : String(v); li.classList.add('is-done'); };
+    if (status !== undefined) setTimeout(() => done(status), 260 + text.length * 6);
+    setTimeout(() => { li.classList.add('is-out'); setTimeout(() => { if (li.parentNode) li.parentNode.removeChild(li); }, 500); }, ms || 6500);
+    cores.forEach((c) => c.mode('think'));
+    clearTimeout(feed._t); feed._t = setTimeout(coreMode, 900);
+    return { done };
+  }
+
+  let callEl = null, callFor = null, callRaf = 0, callT = 0;
+  function callout(el, text, ms) {
+    if (!el || !text) return;
+    if (!callEl) {
+      callEl = document.createElement('div');
+      callEl.className = 'sh-call';
+      callEl.setAttribute('aria-hidden', 'true');
+      callEl.innerHTML = '<i></i><i></i><i></i><i></i><span class="sc-tag"></span>';
+      document.body.appendChild(callEl);
+    }
+    callFor = el;
+    $('.sc-tag', callEl).textContent = text;
+    callEl.classList.remove('is-on'); void callEl.offsetWidth; callEl.classList.add('is-on');
+    const follow = () => {
+      callRaf = 0;
+      if (!callFor) return;
+      const r = callFor.getBoundingClientRect(), p = 10;
+      callEl.style.transform = `translate3d(${(r.left - p).toFixed(1)}px, ${(r.top - p).toFixed(1)}px, 0)`;
+      callEl.style.width = (r.width + p * 2).toFixed(1) + 'px';
+      callEl.style.height = (r.height + p * 2).toFixed(1) + 'px';
+      callRaf = requestAnimationFrame(follow);
+    };
+    cancelAnimationFrame(callRaf); follow();
+    clearTimeout(callT);
+    callT = setTimeout(() => { callEl.classList.remove('is-on'); callFor = null; cancelAnimationFrame(callRaf); callRaf = 0; }, ms || 4800);
+  }
+
+  const achievedKeys = (x) => (x.keys || []).filter((k) => k.kind === 'achieved').map((k) => k.t);
+  function bestRole() {
+    let bi = 0, best = -1;
+    D.experience.forEach((x, i) => { const c = achievedKeys(x).length; if (c > best) { best = c; bi = i; } });
+    return bi;
+  }
+  function facts(id) {
+    const n = (a) => (a || []).length;
+    switch (id) {
+      case 'hero': return `${n(D.impact)} numbers · ${n(D.impact)} labelled`;
+      case 'method': return `${n(D.method.steps)} steps`;
+      case 'experience': return `${n(D.experience)} roles · ${D.experience.reduce((a, x) => a + n(x.keys), 0)} keywords`;
+      case 'projects': return `${n(D.projects)} case studies`;
+      case 'builds': return `${agentCount()} agents · live map`;
+      case 'skills': return `${n(D.skills.groups)} groups · ${D.skills.groups.reduce((a, g) => a + n(g.items), 0)} tools`;
+      case 'education': return `${n(D.education)} degrees · ${n(D.leadership)} leadership`;
+      case 'fit': return 'runs in your browser';
+      case 'contact': return `${document.querySelectorAll('#contact .contact-card').length} ways to reach him`;
+      default: return 'ok';
+    }
+  }
+  function assistFor(id) {
+    if (id === 'experience') {
+      const bi = bestRole(), ks = achievedKeys(D.experience[bi]).slice(0, 2);
+      if (ks.length) return { sel: `#experience .xp-row[data-idx="${bi}"]`, text: `Biggest results: ${ks.join(' · ')}` };
+    }
+    if (id === 'projects') {
+      const i = D.projects.findIndex((p) => p.key && p.key.kind === 'achieved');
+      if (i >= 0) return { sel: `#projects .project-card[data-idx="${i}"]`, text: `Delivered: ${D.projects[i].key.value} ${D.projects[i].key.label}` };
+    }
+    if (id === 'builds') return { sel: '#builds .build-card[data-idx="0"]', text: `${agentCount()} agents, running daily` };
+    if (id === 'skills') return { sel: '#skills .skill-row', text: 'Tap any tool: I\'ll show the evidence' };
+    if (id === 'contact') return { sel: '#contact .contact-card', text: 'Fastest: email' };
+    return null;
+  }
+  const scanned = new Set();
+  function scan(id) {
+    if (!D || !st.booted || scanned.has(id)) return;
+    scanned.add(id);
+    const sec = document.getElementById(id);
+    feed(`Scanning ${(sec && sec.dataset.name) || id}`, facts(id));
+    if (tour.on) return;
+    const a = assistFor(id);
+    if (!a) return;
+    setTimeout(() => {
+      const el = document.querySelector(a.sel);
+      if (!el || tour.on) return;
+      const r = el.getBoundingClientRect();
+      if (r.top > innerHeight * 0.85 || r.bottom < 60) return;
+      callout(el, a.text);
+    }, 1100);
+  }
+
+  // A long look at something gets a one-line readout: what it is, and what tapping it does.
+  const dwelt = new WeakSet();
+  let lastDwell = 0;
+  function dwellLine(el) {
+    const i = Number(el.dataset.idx);
+    if (el.matches('.proof-tile')) {
+      const m = D.impact[i]; if (!m) return null;
+      const k = kindOf(m.kind);
+      return { short: num(m), say: `${num(m)} ${m.title.toLowerCase()}. ${k.label}: ${k.text}` };
+    }
+    if (el.classList.contains('is-open')) return null;
+    if (el.matches('.xp-row')) {
+      const x = D.experience[i]; if (!x) return null;
+      const n = achievedKeys(x).length;
+      return { short: x.company, say: `${x.role}, ${x.company}. ${n ? `${n} achieved ${n > 1 ? 'results' : 'result'}. ` : ''}Tap for the full story.` };
+    }
+    if (el.matches('.project-card')) { const p = D.projects[i]; return p ? { short: p.title, say: `${p.title}: problem, approach and result inside. Tap to open.` } : null; }
+    if (el.matches('.build-card')) { const b = D.builds[i]; return b ? { short: b.name, say: `${b.name}. Tap to open.` } : null; }
+    if (el.matches('.skill-row')) return { short: el.dataset.card, say: `${el.dataset.card}: tap any tool and I'll show where he used it.` };
+    return null;
+  }
+  document.addEventListener('shary:dwell', (e) => {
+    const el = e.detail && e.detail.el;
+    if (!D || !el || tour.on || dwelt.has(el)) return;
+    dwelt.add(el);
+    const t = dwellLine(el);
+    if (!t) return;
+    feed(`Reading · ${t.short}`, 'ok', 4500);
+    if (st.open || Date.now() - lastDwell < 6000) return;
+    lastDwell = Date.now();
+    whisper(t.say, 5200);
+  });
+
+  /* the tour: Shary drives the page for a minute, using its own features */
+  const tour = { on: false, i: 0, timer: 0, undo: [], later: [], ever: false };
+  const TOUR_STOP = ['wheel', 'keydown', 'pointerdown', 'touchstart'];
+  function tourSteps() {
+    const steps = [];
+    const kinds = {};
+    D.impact.forEach((m) => { kinds[m.kind] = (kinds[m.kind] || 0) + 1; });
+    const kindList = Object.keys(kinds).map((k) => `${kinds[k]} ${kindOf(k).label.toLowerCase()}`).join(', ');
+    const pi = D.impact.findIndex((m) => m.kind === 'projected');
+    steps.push({ sel: '#hero .hero-proof', name: 'Numbers', tag: 'Every number labelled', act: pi >= 0 ? `#hero [data-readout="${pi}"]` : null,
+      say: `${D.impact.length} numbers, each labelled: ${kindList}.${pi >= 0 ? ' Projected means opportunity found, not money recovered.' : ''}`, ms: 7500 });
+    const mk = D.method.steps.map((x) => x.key || x.title);
+    steps.push({ sel: '#method [data-step="0"]', call: '#method .method-card', name: 'Method', tag: `${mk.length} steps`, play: true,
+      say: `How he works, every time: ${mk.join(', ')}.`, ms: 7600 });
+    const x0 = D.experience[0];
+    steps.push({ sel: '#experience .xp-row[data-idx="0"]', name: 'Experience', tag: 'Now', say: `Now: ${x0.role}, ${x0.company}.`, ms: 5500 });
+    const bi = bestRole(), xb = D.experience[bi], ach = achievedKeys(xb);
+    if (bi !== 0 && ach.length) steps.push({ sel: `#experience .xp-row[data-idx="${bi}"]`, name: 'Experience', tag: 'Biggest results', say: `Before that, ${xb.role} at ${xb.company}: ${ach.join(', ')}.`, ms: 7500 });
+    const pj = Math.max(0, D.projects.findIndex((p) => p.key && p.key.kind === 'achieved')), p = D.projects[pj];
+    if (p) {
+      const k = p.key;
+      steps.push({ sel: `#projects .project-card[data-idx="${pj}"]`, name: 'Work', tag: k && k.kind ? kindOf(k.kind).label : 'Case study',
+        say: `Case study: ${p.title}.${k ? ` ${k.value} ${k.label}${k.kind ? ` (${kindOf(k.kind).label.toLowerCase()})` : ''}.` : ''}`, ms: 7500 });
+    }
+    steps.push({ sel: '#builds .build-card[data-idx="0"]', name: 'Agents', tag: 'That\'s me', say: clip(builtLine(), 200), ms: 8000 });
+    if ($('#xrayToggle')) steps.push({ sel: '#builds', name: 'X-ray', tag: 'X-ray', xray: true, say: 'And the page itself: X-ray shows where every word comes from and what it tracks. On for a moment.', ms: 6500 });
+    const ev = FIT ? FIT.skills.filter((x) => x.evidence.length).slice(0, 5).map((x) => x.label) : D.skills.groups[0].items.slice(0, 5);
+    steps.push({ sel: '#skills .skill-row', name: 'Skills', tag: 'Tap any tool', say: `Tools with worked evidence: ${ev.join(', ')}. Tap any one and I'll show where.`, ms: 7500 });
+    if (hasFit()) steps.push({ sel: '#fit', name: 'Fit check', tag: 'Paste a job description', say: 'Paste a job description here and I\'ll match it against his record, inside your browser.', ms: 6500 });
+    steps.push({ sel: '#contact .contact-card', name: 'Contact', tag: 'Fastest: email', say: 'That\'s the tour. Email or LinkedIn to reach him; his CV is right here.', ms: 6500 });
+    return steps;
+  }
+  function tourUndo(all) {
+    tour.later.forEach(clearTimeout); tour.later = [];
+    tour.undo = tour.undo.filter((u) => { if (all || u.kind === 'xray') { try { u.fn(); } catch (x) { /* gone */ } return false; } return true; });
+  }
+  function tourInterrupt() { if (tour.on) tourStop('user'); }
+  function tourStart(via, resume) {
+    if (tour.on || !D) return;
+    tour.on = true; tour.ever = true;
+    if (!resume) tour.i = 0;
+    tour.undo = []; tour.later = [];
+    setOpen(false, 'tour');
+    document.documentElement.classList.add('shary-tour');
+    track('tour_started', { via, at: tour.i });
+    feed('Autopilot', 'engaged');
+    TOUR_STOP.forEach((t) => addEventListener(t, tourInterrupt, { passive: true, capture: true }));
+    tour.timer = setTimeout(tourNext, 350);
+  }
+  function tourStop(why) {
+    if (!tour.on) return;
+    tour.on = false;
+    clearTimeout(tour.timer);
+    tourUndo(why === 'done');
+    TOUR_STOP.forEach((t) => removeEventListener(t, tourInterrupt, { capture: true }));
+    document.documentElement.classList.remove('shary-tour');
+    track('tour_stopped', { why, at: tour.i });
+    if (why === 'done') { tour.i = 0; feed('Tour', 'complete'); return; }
+    feed('Autopilot', 'paused');
+    whisper(`Tour paused: you're driving. Tap here${SR ? ' or say “Shary, continue”' : ''} to pick it up.`, 6000, () => tourStart('whisper', true));
+  }
+  function tourNext() {
+    if (!tour.on) return;
+    tourUndo(true);
+    const steps = tourSteps();
+    if (tour.i >= steps.length) { tourStop('done'); return; }
+    const sp = steps[tour.i++];
+    const el = document.querySelector(sp.sel);
+    if (!el) { tourNext(); return; }
+    const card = el.closest('.x-card'), wasOpen = !!(card && card.classList.contains('is-open'));
+    if (!(SHN && SHN.reveal && SHN.reveal(sp.sel))) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    if (card && !wasOpen) tour.undo.push({ kind: 'card', fn: () => { if (card.classList.contains('is-open')) { const h = card.querySelector('.x-head'); if (h) h.click(); } } });
+    feed(`Tour ${tour.i}/${steps.length} · ${sp.name}`, 'ok', 5000);
+    track('tour_step', { n: tour.i, name: sp.name });
+    tour.timer = setTimeout(() => {
+      if (!tour.on) return;
+      callout(document.querySelector(sp.call || sp.sel) || el, sp.tag, sp.ms - 600);
+      if (sp.act) {
+        const b = document.querySelector(sp.act);
+        if (b && b.getAttribute('aria-expanded') !== 'true') {
+          b.click();
+          feed('Opening readout', 'ok', 4000);
+          tour.undo.push({ kind: 'readout', fn: () => { if (b.getAttribute('aria-expanded') === 'true') b.click(); } });
+        }
+      }
+      if (sp.play) {
+        for (let n = 1; n < D.method.steps.length; n++) {
+          tour.later.push(setTimeout(() => { if (tour.on && SHN && SHN.reveal) SHN.reveal(`#method [data-step="${n}"]`, true); }, n * 1150));
+        }
+      }
+      if (sp.xray) {
+        const b = $('#xrayToggle');
+        if (b && !document.documentElement.classList.contains('xray')) {
+          b.click();
+          feed('X-ray', 'on', 5000);
+          tour.undo.push({ kind: 'xray', fn: () => { if (document.documentElement.classList.contains('xray')) b.click(); } });
+        }
+      }
+      whisper(sp.say, sp.ms);
+      tourWait(sp.ms);
+    }, 800);
+  }
+  function tourWait(ms) {
+    const t0 = Date.now();
+    const check = () => {
+      if (!tour.on) return;
+      const talking = window.speechSynthesis && speechSynthesis.speaking;
+      if ((Date.now() - t0 >= ms && !talking) || Date.now() - t0 > ms + 9000) tourNext();
+      else tour.timer = setTimeout(check, 300);
+    };
+    tour.timer = setTimeout(check, Math.min(ms, 3000));
+  }
+
+  // after the greeting: a short burst of real work, then a nudge if the visitor sits still
+  function bootFeed() {
+    const secs = document.querySelectorAll('main > section[data-name]').length, cards = document.querySelectorAll('.x-card').length, n = D.impact.length;
+    const lines = [['Indexing content.json', `${secs} sections · ${cards} cards`], ['Checking number labels', `${n}/${n}`], ['Loading fit.json', null], ['Microphone', SR ? 'ready · press V' : 'not in this browser']];
+    lines.forEach(([t, v], i) => setTimeout(() => {
+      if (v === null) { const f = feed(t); loadFit().then((F) => f.done(`${((F && F.skills) || []).length} skills`)); } else feed(t, v);
+    }, 1200 + i * 650));
+    setTimeout(() => scan(st.section || 'hero'), 1200 + lines.length * 650);
+  }
+  let lastAct = Date.now(), nudges = 0, lastNudge = 0, lastIdleFeed = 0;
+  ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach((t) => addEventListener(t, () => { lastAct = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    if (!st.booted || tour.on || st.open || document.hidden || (holo && holo.classList.contains('is-on'))) return;
+    const idle = Date.now() - lastAct, now = Date.now();
+    if (idle > 15000 && nudges < 2 && now - lastNudge > 45000) {
+      lastNudge = now; nudges++;
+      if (!tour.ever) whisper(`Sit back: tap here and I'll walk you through it in a minute${SR ? ', or say “Shary, tour”' : ''}.`, 8000, () => tourStart('nudge'));
+      else whisper('Tap here and I\'ll open every card for you.', 7000, () => { const b = $('#detailToggle'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); feed('Opening every card', 'ok'); });
+    } else if (idle > 9000 && now - lastIdleFeed > 30000) {
+      lastIdleFeed = now;
+      feed('Standing by', mic.on ? 'listening' : 'ready', 5000);
+    }
+  }, 2000);
 
   /* ---------- section narration ---------- */
   function narrate(id, name) {
@@ -751,7 +1038,8 @@
     // The panel stays shut: the page leads with keywords, and Shary waits to be asked.
     setChips(NEXT.start());
     log.insertAdjacentHTML('beforeend', `<div class="hd-msg ai">${s}</div>`);
-    whisper(v ? `${v} team: tap me for the 30-second version.` : SR ? `I'm Shary. Tap the mic and say “Shary, …”${small() ? '' : ', or press /'}.` : `I'm Shary. Ask me anything${small() ? '' : ' (press /)'}.`, 7000);
+    whisper(v ? `${v} team: I'm Shary. Tap here for a one-minute tour.` : `I'm Shary. Tap here and I'll show you around${SR ? ', or say “Shary, tour”' : ''}.`, 9000, () => tourStart('greeting'));
+    bootFeed();
   }
   function booted() { st.bootDone = true; maybeStart(); }
   function maybeStart() {
@@ -789,6 +1077,7 @@
     const { id, name } = e.detail;
     st.section = id;
     const sec = document.getElementById(id);
-    if (sec && id !== 'hero') { lockOn(sec); if (D) narrate(id, name); }
+    if (sec && id !== 'hero') { lockOn(sec); if (D && !tour.on) narrate(id, name); }
+    if (D) scan(id);
   });
 })();

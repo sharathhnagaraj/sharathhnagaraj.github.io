@@ -236,7 +236,7 @@
         lock.style.width = (r.width + p * 2).toFixed(1) + 'px';
         lock.style.height = (r.height + p * 2).toFixed(1) + 'px';
         lock.querySelector('.vl-range').textContent = `${pad(Math.round(r.width))}×${pad(Math.round(r.height))}`;
-        if (!dwellT && performance.now() - lockT > 900) { dwellT = 1; lock.classList.add('is-held'); }
+        if (!dwellT && performance.now() - lockT > 900) { dwellT = 1; lock.classList.add('is-held'); document.dispatchEvent(new CustomEvent('shary:dwell', { detail: { el: locked } })); }
         busy = busy || !dwellT;
       }
     }

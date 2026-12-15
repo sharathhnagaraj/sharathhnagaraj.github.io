@@ -229,3 +229,46 @@ html.xray .vz, html.xray .vz-lock { opacity: 0 !important; }
 .helm-boot.is-sealed { background: radial-gradient(ellipse at 50% 45%, #04182a 0%, #010409 70%); }
 @media (max-width: 767px) { .hd-row { flex-direction: column; gap: 8px; } }
 @media (max-width: 767px) { .hero-section .hero-cta { padding-right: 64px; } }
+
+/* ---------- Shary at work: the feed, the trace, the callout, the tour ---------- */
+.helm-dock > .hd-feed { pointer-events: none; }
+.hd-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; max-width: min(340px, calc(100vw - 40px)); }
+.hd-feed li {
+  display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 8px; border-radius: 3px;
+  background: rgba(2, 8, 16, .66); border-right: 2px solid var(--hud-soft, rgba(94, 235, 255, .55));
+  font: 500 .6rem/1.35 var(--mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: rgba(160, 214, 232, .85);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: feed-in .25s ease both; transition: opacity .5s, transform .5s;
+}
+.hd-feed li.is-out { opacity: 0; transform: translateX(8px); }
+.hd-feed .f-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--amber, #FFB547); box-shadow: 0 0 6px var(--amber, #FFB547); animation: blink .6s ease-in-out infinite; }
+.hd-feed li.is-done .f-dot { background: var(--hud, #5EEBFF); box-shadow: 0 0 6px var(--hud, #5EEBFF); animation: none; }
+.hd-feed .f-t { overflow: hidden; text-overflow: ellipsis; }
+.hd-feed .f-s { flex: none; color: var(--hud, #5EEBFF); font-weight: 600; }
+.hd-feed .f-s:not(:empty)::before { content: '· '; color: var(--dim, #58778a); font-weight: 400; }
+@keyframes feed-in { from { opacity: 0; transform: translateX(10px); } }
+.helm-dock.is-open .hd-feed, html.helm-booting .hd-feed { display: none; }
+.hd-trace { display: block; margin-bottom: 5px; font: 500 .6rem var(--mono, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--dim, #58778a); }
+.hd-whisper.is-action { pointer-events: auto; cursor: pointer; border-color: var(--hud-soft, rgba(94, 235, 255, .55)); box-shadow: 0 0 18px rgba(94, 235, 255, .15); }
+.hd-whisper.is-action::after { content: '  ▸'; color: var(--amber, #FFB547); }
+.hd-whisper.is-action:hover { background: rgba(8, 34, 52, .96); color: #fff; }
+
+.sh-call { position: fixed; left: 0; top: 0; z-index: 59; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.sh-call.is-on { opacity: 1; }
+.sh-call i { position: absolute; width: 18px; height: 18px; border: 0 solid var(--amber, #FFB547); filter: drop-shadow(0 0 6px rgba(255, 181, 71, .85)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.sh-call i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; transform: translate(-16px, -16px); }
+.sh-call i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; transform: translate(16px, -16px); }
+.sh-call i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; transform: translate(-16px, 16px); }
+.sh-call i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; transform: translate(16px, 16px); }
+.sh-call.is-on i { transform: none; }
+.sc-tag {
+  position: absolute; right: 0; top: -23px; max-width: min(460px, 80vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 700 .6rem/1 var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: #1a0f00; background: var(--amber, #FFB547); padding: 5px 8px; border-radius: 2px;
+}
+.sc-tag::before { content: 'Shary ▸ '; opacity: .65; }
+html.shary-tour .vz-rim { stroke: rgba(255, 181, 71, .7); }
+html.shary-tour .hd-orb { box-shadow: 0 0 30px rgba(255, 181, 71, .45), inset 0 0 18px rgba(255, 181, 71, .2); }
+@media (max-width: 767px) {
+  .hd-feed li:not(:last-child) { display: none; }
+  .sc-tag { right: auto; left: 0; max-width: calc(100vw - 40px); }
+}
+@media (prefers-reduced-motion: reduce) { .hd-feed li, .hd-feed .f-dot { animation: none; } .sh-call i { transition: none; } }
