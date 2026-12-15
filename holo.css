@@ -168,3 +168,17 @@ html.xray .sh-call { display: none; }
 @media (max-width: 767px) { .helm-lock { display: none !important; } }
 /* keyboard users see where they are on skill chips and keyword tags too */
 .chip:focus-visible, .tech-tag:focus-visible, button.chip:focus-visible, button.tech-tag:focus-visible { outline: 2px solid #5EEBFF; outline-offset: 2px; }
+
+/* one pointer: the system's own. Nothing drawn follows the mouse (a drawn pointer stalls when the page is busy) */
+.vz-sight, .helm-reticle { display: none !important; }
+/* one frame per thing: panels keep their own corners; no extra brackets on hover or on section headings */
+.vz-lock, .helm-lock { display: none !important; }
+/* when Shary points at something, that thing's own edge lights amber; its tag sits on the top edge */
+.sh-call i { display: none; }
+.sh-called { box-shadow: 0 0 0 1px rgba(255, 181, 71, .7), 0 0 30px rgba(255, 181, 71, .16) !important; }
+.sc-tag { top: 2px; right: 22px; }
+@media (max-width: 767px) { .sc-tag { left: 22px; right: auto; max-width: calc(100vw - 70px); } }
+/* Shary's activity lines step aside while they would sit on content (see tuck() in helm.js) */
+.hd-feed { transition: opacity .25s; }
+.hd-feed.is-tucked { opacity: 0; transition: none; }
+.hd-whisper.is-hush { transition: none !important; }

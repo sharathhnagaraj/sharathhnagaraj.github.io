@@ -1642,32 +1642,6 @@
   /* =========================================================
      CURSOR, CARD SPOTLIGHT + 3D TILT, MAGNETIC BUTTONS
      ========================================================= */
-  function initCursor() {
-    if (!finePointer) return;
-    const dot = $('.cursor'), ring = $('.cursor-follower');
-    document.body.classList.add('has-cursor');
-    let rx = mouse.x, ry = mouse.y;
-    window.addEventListener('pointermove', (e) => {
-      dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-    }, { passive: true });
-    tickers.push(() => {
-      rx = lerp(rx, mouse.x, 0.16);
-      ry = lerp(ry, mouse.y, 0.16);
-      ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
-    });
-    const HOVER = 'a, button, .glass-card, .sphere-tag, .tech-tag, .chip, input, select, textarea';
-    document.addEventListener('pointerover', (e) => { if (e.target.closest(HOVER)) ring.classList.add('is-hover'); });
-    document.addEventListener('pointerout', (e) => {
-      const from = e.target.closest(HOVER);
-      const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest(HOVER) : null;
-      if (from && !to) ring.classList.remove('is-hover');
-    });
-    window.addEventListener('pointerdown', () => ring.classList.add('is-down'));
-    window.addEventListener('pointerup', () => ring.classList.remove('is-down'));
-    document.documentElement.addEventListener('mouseleave', () => { dot.style.opacity = '0'; ring.style.opacity = '0'; });
-    document.documentElement.addEventListener('mouseenter', () => { dot.style.opacity = ''; ring.style.opacity = ''; });
-  }
-
   function initCards() {
     document.addEventListener('pointermove', (e) => {
       const card = e.target.closest && e.target.closest('.glass-card');
@@ -1894,7 +1868,6 @@
 
     const playIntro = initAnimations();
     initNav();
-    initCursor();
     initCards();
     initMagnetic();
     initHeroDepth();

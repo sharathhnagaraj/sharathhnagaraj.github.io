@@ -322,8 +322,27 @@
       if (i >= plain.length) { clearInterval(st.typing); done(); }
     }, 16);
   }
-  function whisper(text, ms, action) {
-    if (!whisperEl || st.open || !text) return;
+  // Shary's corner never covers what you are reading: automatic bubbles and activity lines
+  // only show where the page behind them is clear (replies to the visitor and the tour always show)
+  const CONTENT = '.glass-card, p, li, h1, h2, h3, h4, a, button, input, textarea, img, .chip, .tech-tag, .proof-tile';
+  function covers(box) {
+    if (!box || !box.width || !box.height) return false;
+    for (const fx of [0.06, 0.5, 0.94]) for (const fy of [0.15, 0.5, 0.85]) {
+      const hit = document.elementsFromPoint(box.left + box.width * fx, box.top + box.height * fy)
+        .find((n) => n.closest && n.closest('main, footer'));
+      if (hit && hit.closest(CONTENT)) return true;
+    }
+    return false;
+  }
+  function whisper(text, ms, action, auto) {
+    if (!whisperEl || st.open || !text) return false;
+    if (auto) {
+      const prev = whisperEl.textContent;
+      whisperEl.textContent = text;
+      if (covers(whisperEl.getBoundingClientRect())) { whisperEl.textContent = prev; return false; }
+      setTimeout(tuck, 1300); // cards may still be sliding in: look again once they settle
+    }
+    whisperEl._auto = !!auto;
     whisperEl.textContent = text;
     whisperEl.classList.remove('is-on', 'is-heard', 'is-action'); void whisperEl.offsetWidth; whisperEl.classList.add('is-on');
     whisperEl.onclick = null;
@@ -333,6 +352,7 @@
     }
     clearTimeout(whisperEl._t); whisperEl._t = setTimeout(() => { whisperEl.classList.remove('is-on', 'is-action'); whisperEl.onclick = null; }, ms || 4200);
     if (st.voice && !(window.speechSynthesis && speechSynthesis.speaking)) speak(text);
+    return true;
   }
 
   /* ---------- Shary's core: every copy shows the same state ---------- */
@@ -746,16 +766,32 @@
   }
 
   /* ---------- Shary at work: it shows what it's doing, points things out, and drives if you let it ---------- */
+  function tuck() {
+    if (feedEl) {
+      // lines type themselves out leftwards, so judge the space a full line will take, not the letters so far
+      const b = feedEl.getBoundingClientRect(), w = Math.max(b.width, Math.min(300, b.right - 20));
+      feedEl.classList.toggle('is-tucked', !tour.on && feedEl.children.length > 0 && covers({ left: b.right - w, top: b.top, width: w, height: b.height }));
+    }
+    if (whisperEl && whisperEl._auto && whisperEl.classList.contains('is-on') && covers(whisperEl.getBoundingClientRect())) {
+      whisperEl.classList.add('is-hush'); whisperEl.classList.remove('is-on', 'is-action'); whisperEl.onclick = null;
+      setTimeout(() => whisperEl.classList.remove('is-hush'), 60);
+    }
+  }
+  let tuckRaf = 0;
+  // cards fade and slide in without scrolling, so keep looking while something of Shary's is showing
+  setInterval(() => { if ((feedEl && feedEl.children.length) || (whisperEl && whisperEl._auto && whisperEl.classList.contains('is-on'))) tuck(); }, 200);
+  addEventListener('scroll', () => { if (!tuckRaf) tuckRaf = requestAnimationFrame(() => { tuckRaf = 0; tuck(); }); }, { passive: true });
   function feed(text, status, ms) {
     if (!feedEl || !text || !st.booted) return { done() {} };
     const li = document.createElement('li');
     li.innerHTML = '<i class="f-dot"></i><span class="f-t"></span><b class="f-s"></b>';
     feedEl.appendChild(li);
+    tuck();
     while (feedEl.children.length > 4) feedEl.removeChild(feedEl.firstElementChild);
     const tEl = li.querySelector('.f-t'), sEl = li.querySelector('.f-s');
     if (reduce) tEl.textContent = text;
-    else { let i = 0; const iv = setInterval(() => { i += 2; tEl.textContent = text.slice(0, i); if (i >= text.length) clearInterval(iv); }, 12); }
-    const done = (v) => { sEl.textContent = v == null ? 'ok' : String(v); li.classList.add('is-done'); };
+    else { let i = 0; const iv = setInterval(() => { i += 2; tEl.textContent = text.slice(0, i); if (i >= text.length) { clearInterval(iv); tuck(); } }, 12); }
+    const done = (v) => { sEl.textContent = v == null ? 'ok' : String(v); li.classList.add('is-done'); tuck(); };
     if (status !== undefined) setTimeout(() => done(status), 260 + text.length * 6);
     setTimeout(() => { li.classList.add('is-out'); setTimeout(() => { if (li.parentNode) li.parentNode.removeChild(li); }, 500); }, ms || 6500);
     cores.forEach((c) => c.mode('think'));
@@ -773,7 +809,9 @@
       callEl.innerHTML = '<i></i><i></i><i></i><i></i><span class="sc-tag"></span>';
       document.body.appendChild(callEl);
     }
+    if (callFor && callFor !== el) callFor.classList.remove('sh-called');
     callFor = el;
+    el.classList.add('sh-called');
     $('.sc-tag', callEl).textContent = text;
     callEl.classList.remove('is-on'); void callEl.offsetWidth; callEl.classList.add('is-on');
     const follow = () => {
@@ -787,7 +825,7 @@
     };
     cancelAnimationFrame(callRaf); follow();
     clearTimeout(callT);
-    callT = setTimeout(() => { callEl.classList.remove('is-on'); callFor = null; cancelAnimationFrame(callRaf); callRaf = 0; }, ms || 4800);
+    callT = setTimeout(() => { callEl.classList.remove('is-on'); if (callFor) callFor.classList.remove('sh-called'); callFor = null; cancelAnimationFrame(callRaf); callRaf = 0; }, ms || 4800);
   }
 
   const achievedKeys = (x) => (x.keys || []).filter((k) => k.kind === 'achieved').map((k) => k.t);
@@ -872,9 +910,16 @@
     if (!t) return;
     feed(`Reading · ${t.short}`, 'ok', 4500);
     if (st.open || Date.now() - lastDwell < 6000) return;
-    lastDwell = Date.now();
-    whisper(t.say, 5200);
+    if (el.classList.contains('is-open')) return;
+    if (whisper(t.say, 5200, null, true)) lastDwell = Date.now();
   });
+
+  // a click is the visitor taking over: Shary's passing bubble and activity lines step out of the way
+  addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || tour.on || !whisperEl || (e.target.closest && e.target.closest('.helm-dock'))) return;
+    if (!whisperEl.classList.contains('is-action')) whisperEl.classList.remove('is-on');
+    if (feedEl) [...feedEl.children].forEach((li) => li.classList.add('is-out'));
+  }, { passive: true });
 
   /* the tour: Shary drives the page for a minute, using its own features */
   const tour = { on: false, i: 0, timer: 0, undo: [], later: [], ever: false };
@@ -1004,9 +1049,10 @@
     if (!st.booted || tour.on || st.open || document.hidden || (holo && holo.classList.contains('is-on'))) return;
     const idle = Date.now() - lastAct, now = Date.now();
     if (idle > 15000 && nudges < 2 && now - lastNudge > 45000) {
-      lastNudge = now; nudges++;
-      if (!tour.ever) whisper(`Sit back: tap here and I'll walk you through it in a minute${SR ? ', or say “Shary, tour”' : ''}.`, 8000, () => tourStart('nudge'));
-      else whisper('Tap here and I\'ll open every card for you.', 7000, () => { const b = $('#detailToggle'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); feed('Opening every card', 'ok'); });
+      const shown = !tour.ever
+        ? whisper(`Sit back: tap here and I'll walk you through it in a minute${SR ? ', or say “Shary, tour”' : ''}.`, 8000, () => tourStart('nudge'), true)
+        : whisper('Tap here and I\'ll open every card for you.', 7000, () => { const b = $('#detailToggle'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); feed('Opening every card', 'ok'); }, true);
+      if (shown) { lastNudge = now; nudges++; }
     } else if (idle > 9000 && now - lastIdleFeed > 30000) {
       lastIdleFeed = now;
       feed('Standing by', mic.on ? 'listening' : 'ready', 5000);
@@ -1029,7 +1075,7 @@
     };
     let t = lines[id];
     if (id === 'education' && D.education.length !== 2) t = '';
-    if (t) whisper(t);
+    if (t) whisper(t, undefined, null, true);
   }
 
   /* ---------- wiring ---------- */
@@ -1046,12 +1092,17 @@
     // The panel stays shut: the page leads with keywords, and Shary waits to be asked.
     setChips(NEXT.start());
     log.insertAdjacentHTML('beforeend', `<div class="hd-msg ai">${s}</div>`);
-    const hello = () => whisper(v ? `${v} team: I'm Shary. Tap here for a one-minute tour.` : small() ? 'I\'m Shary. Tap for a one-minute tour.' : `I'm Shary. Tap here and I'll show you around${SR ? ', or say “Shary, tour”' : ''}.`, small() ? 6500 : 9000, () => tourStart('greeting'));
-    // phones: the bubble would sit on the hero buttons, so it waits until the visitor first scrolls past the top
-    if (small() && (st.section || 'hero') === 'hero') {
-      const once = (e) => { if (e.detail && e.detail.id !== 'hero') { document.removeEventListener('shn:section', once); setTimeout(hello, 900); } };
-      document.addEventListener('shn:section', once);
-    } else hello();
+    const hello = () => whisper(v ? `${v} team: I'm Shary. Tap here for a one-minute tour.` : small() ? 'I\'m Shary. Tap for a one-minute tour.' : `I'm Shary. Tap here and I'll show you around${SR ? ', or say “Shary, tour”' : ''}.`, small() ? 6500 : 9000, () => tourStart('greeting'), true);
+    // the greeting follows the same rule as every automatic bubble: only on a clear patch of page.
+    // If its corner is on content (phones, mostly), it tries again at the next few sections; phones also skip the top.
+    let tries = 0, greeted = false;
+    const greet = () => (greeted = greeted || hello());
+    const retry = (e) => {
+      if (tour.ever || ++tries > 6) { document.removeEventListener('shn:section', retry); return; }
+      if (small() && e && e.detail && e.detail.id === 'hero') return;
+      setTimeout(() => { if (!tour.ever && !greeted && greet()) document.removeEventListener('shn:section', retry); }, 900);
+    };
+    if ((small() && (st.section || 'hero') === 'hero') || !greet()) document.addEventListener('shn:section', retry);
     bootFeed();
   }
   function booted() { st.bootDone = true; maybeStart(); }
