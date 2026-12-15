@@ -24,21 +24,19 @@
   // what each block is, where its words come from, what renders it, what it reports
   const MAP = [
     ['#hero .hero-name', () => 'person.name', 'renderHero()', 'heading', 'none'],
-    ['#hero .hero-stats', () => 'heroStats[0..2]', 'renderHero()', 'proof', 'claim_opened'],
+    ['#hero .hero-proof', () => 'impact[0..3]', 'renderHero()', 'proof', 'proof_opened · claim_opened'],
     ['#hero .hero-cta', () => 'static', 'renderHero()', 'actions', 'cta_clicked · cv_opened · skim_opened'],
-    ['.chapter .chapter-card', (i) => `story.chapters[${i}]`, 'renderStory()', 'method step', 'section_viewed'],
-    ['#impact .impact-card', (i) => `impact[${i}]`, 'renderImpact()', 'proof', 'card_explored · claim_opened'],
-    ['#experience .timeline-content', (i) => `experience[${i}]`, 'renderExperience()', 'role', 'card_explored'],
-    ['#projects .project-card', (i) => `projects[${i}]`, 'renderProjects()', 'case study', 'card_explored'],
-    ['#builds .build-card', (i) => `builds[${i}]`, 'renderBuilds()', 'build', 'card_explored'],
+    ['#method .method-card', () => 'story.chapters + method.steps', 'renderMethod()', 'method, 6 steps', 'method_step'],
+    ['#experience .xp-row', (i) => `experience[${i}]`, 'renderExperience()', 'role', 'card_explored · card_opened'],
+    ['#projects .project-card', (i) => `projects[${i}]`, 'renderProjects()', 'case study', 'card_explored · card_opened'],
+    ['#builds .build-card', (i) => `builds[${i}]`, 'renderBuilds()', 'build', 'card_explored · card_opened'],
     ['#agentsHost .agents-map-wrap', () => 'kingdom.json', 'agents.js', 'live roster', 'agent_inspected'],
     ['#skills .skills-sphere-wrap', () => 'skills.sphere', 'initSphere()', 'toolkit', 'skill_sphere_spun'],
-    ['#skills .skill-group', (i) => `skills.groups[${i}]`, 'renderSkills()', 'toolkit', 'card_explored'],
+    ['#skills .skill-row', (i) => `skills.groups[${i}]`, 'renderSkills()', 'toolkit', 'assistant_asked (keyword)'],
     ['#education .edu-card', (i) => `education[${i}]`, 'renderEducation()', 'degree', 'card_explored'],
     ['#education .lead-item', (i) => `leadership[${i}]`, 'renderEducation()', 'leadership', 'card_explored'],
     ['#fit .fit-card', () => 'fit.json', 'fit-check.js', 'fit check', 'fit_checked (counts only)'],
-    ['#contact .contact-card', (i) => ['person.email', 'person.linkedin', 'cv'][i] || 'person', 'renderContact()', 'contact', 'contact_clicked'],
-    ['#visitMapHost .visit-card', () => 'your browser only', 'visit-map.js', 'your visit', 'none'],
+    ['#contact .contact-card', (i) => ['person.email', 'person.linkedin', 'cv', 'note form'][i] || 'person', 'renderContact()', 'contact', 'contact_clicked · note_opened'],
     ['#noteForm', () => 'static', 'initNoteForm()', 'form', 'note_started · note_left'],
   ];
 

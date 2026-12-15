@@ -8,7 +8,7 @@
 (() => {
   'use strict';
   const SHORT = {
-    hero: 'Home', 'story-0': 'See', 'story-1': 'Measure', 'story-2': 'Cause', 'story-3': 'Options', 'story-4': 'Rules', 'story-5': 'Automate',
+    hero: 'Home', method: 'Method', 'story-0': 'See', 'story-1': 'Measure', 'story-2': 'Cause', 'story-3': 'Options', 'story-4': 'Rules', 'story-5': 'Automate',
     impact: 'Proof', experience: 'Experience', projects: 'Work', builds: 'Agents', skills: 'Skills', education: 'Education', fit: 'Fit', contact: 'Contact',
   };
   const QUIP = {

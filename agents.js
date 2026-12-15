@@ -39,7 +39,8 @@
     const d = K.dragon;
     if (d) all.push(d);
 
-    const legend = rings.map((ring, k) => `<li style="--c:${RING_COLORS[k % RING_COLORS.length]}"><span class="sw" aria-hidden="true"></span><b>${esc(ring.label)}</b><span>${esc(ring.kind)}</span><em>${ring.agents.length}</em></li>`).join('');
+    // keyword legend: ring name and count; what the ring does is on hover
+    const legend = rings.map((ring, k) => `<li style="--c:${RING_COLORS[k % RING_COLORS.length]}" title="${esc(ring.kind)}"><span class="sw" aria-hidden="true"></span><b>${esc(ring.label)}</b><span class="sr-only">${esc(ring.kind)}</span><em>${ring.agents.length}</em></li>`).join('');
     const exported = K.exported ? SHN.fmtDate(K.exported.slice(0, 10)) : '';
 
     host.innerHTML = `
@@ -55,7 +56,7 @@
           <p class="agents-count"><b>${K.counts.built}</b> agents built <span>·</span> <b>${K.counts.planned}</b> planned <span>·</span> <b>${K.counts.rings}</b> rings</p>
           <div class="agent-card" aria-live="polite" id="agentCard"></div>
           <ul class="agents-legend">${legend}</ul>
-          <p class="agents-src">Roster exported ${esc(exported)} from Shary's live map. Public fields only: no notes, no tasks, no status. <button type="button" class="link-btn" data-xray-open data-track="xray_opened" data-track-from="agents">See what they did to this page</button></p>
+          <p class="agents-src">From Shary's live map, public fields only · ${esc(exported)}. <button type="button" class="link-btn" data-xray-open data-track="xray_opened" data-track-from="agents">See what they did to this page</button></p>
         </div>
       </div>`;
 

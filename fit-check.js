@@ -30,17 +30,17 @@
     const [top, i] = path.split('.');
     const n = Number(i);
     switch (top) {
-      case 'experience': return `#experience .timeline-item[data-idx="${n}"]`;
-      case 'projects': return `#projects [data-idx="${n}"]`;
+      case 'experience': return `#experience .xp-row[data-idx="${n}"]`;
+      case 'projects': return `#projects .project-card[data-idx="${n}"]`;
       case 'builds': return `#builds .build-card[data-idx="${n}"]`;
       case 'education': return `#education .edu-card[data-idx="${n}"]`;
       case 'leadership': return `#education .lead-item[data-idx="${n}"]`;
       case 'impact': return `#impact [data-idx="${n}"]`;
       case 'method': {
-        if (i === 'beliefs') return '#story-5';
+        const chs = (d.story && d.story.chapters) || [];
         const step = Number(path.split('.')[2]);
-        const ch = ((d.story && d.story.chapters) || []).findIndex((c) => c.step === step);
-        return ch >= 0 ? `#story-${ch}` : '#story-0';
+        const ch = i === 'beliefs' ? chs.length - 1 : chs.findIndex((c) => c.step === step);
+        return `#method [data-step="${Math.max(0, ch)}"]`;
       }
       default: return '#hero';
     }
@@ -134,7 +134,8 @@
       if (!b) return;
       const el = document.querySelector(b.dataset.goto);
       if (!el) return;
-      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      // open the card or method step that holds the evidence, then go there
+      if (!(SHN.reveal && SHN.reveal(el))) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
       setTimeout(() => el.classList.remove('flash'), 2400);
     });

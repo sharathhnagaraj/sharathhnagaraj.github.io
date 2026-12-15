@@ -25,7 +25,8 @@
     "location": "Mumbai, India",
     "email": "sharath.nagaraj24@gim.ac.in",
     "linkedin": "https://www.linkedin.com/in/sharath-h-nagaraj-968b62129",
-    "github": "https://github.com/sharathhnagaraj"
+    "github": "https://github.com/sharathhnagaraj",
+    "headline": "I turn messy processes into measurable, automated systems."
   },
   "heroStats": [
     {
@@ -98,6 +99,20 @@
         "Salesforce",
         "Python",
         "Process automation"
+      ],
+      "keys": [
+        {
+          "t": "KPI & SLA dashboard"
+        },
+        {
+          "t": "Grievance governance"
+        },
+        {
+          "t": "Salesforce taxonomy"
+        },
+        {
+          "t": "AHT / FTE models"
+        }
       ]
     },
     {
@@ -121,6 +136,24 @@
         "Power BI",
         "Tableau",
         "Alteryx"
+      ],
+      "keys": [
+        {
+          "t": "200M+ txns to Snowflake",
+          "kind": "scale"
+        },
+        {
+          "t": "~$2M quality costs cut",
+          "kind": "achieved"
+        },
+        {
+          "t": "~5,000 hrs/yr saved",
+          "kind": "achieved"
+        },
+        {
+          "t": "~$20M opportunity",
+          "kind": "projected"
+        }
       ]
     },
     {
@@ -140,6 +173,24 @@
         "Decision trees",
         "Process mapping",
         "KPI dashboard"
+      ],
+      "keys": [
+        {
+          "t": "46K+ requests mapped",
+          "kind": "scale"
+        },
+        {
+          "t": "32.7% STP baseline",
+          "kind": "achieved"
+        },
+        {
+          "t": "Targeting up to ~70% faster",
+          "kind": "target"
+        },
+        {
+          "t": "3-4 hrs to 10 min",
+          "kind": "achieved"
+        }
       ]
     },
     {
@@ -156,6 +207,18 @@
         "Python",
         "Recommendation systems",
         "Data quality"
+      ],
+      "keys": [
+        {
+          "t": "Co-purchase mapping"
+        },
+        {
+          "t": "~20% fewer data errors",
+          "kind": "achieved"
+        },
+        {
+          "t": "Cross-sell engine"
+        }
       ]
     }
   ],
@@ -212,7 +275,12 @@
         "Python",
         "NLP",
         "Sentiment analysis"
-      ]
+      ],
+      "key": {
+        "value": "~$20M",
+        "label": "opportunity surfaced",
+        "kind": "projected"
+      }
     },
     {
       "kicker": "Aditya Birla Capital · Process",
@@ -225,7 +293,12 @@
         "Decision trees",
         "VBA",
         "APIs"
-      ]
+      ],
+      "key": {
+        "value": "up to ~70%",
+        "label": "faster turnaround, targeted",
+        "kind": "target"
+      }
     },
     {
       "kicker": "RVCE × Wipro × IISc · Simulation",
@@ -238,7 +311,11 @@
         "Unreal Engine",
         "Computer vision",
         "Python"
-      ]
+      ],
+      "key": {
+        "value": "SDV-in-a-box",
+        "label": "test bench for WIRIN"
+      }
     },
     {
       "kicker": "RVCE · Deep learning",
@@ -250,7 +327,12 @@
         "Polygon-RNN",
         "TensorFlow",
         "Computer vision"
-      ]
+      ],
+      "key": {
+        "value": "~40%",
+        "label": "less annotation time",
+        "kind": "achieved"
+      }
     }
   ],
   "builds": [
@@ -293,27 +375,33 @@
     "steps": [
       {
         "title": "Go and see",
-        "text": "Walk the process. Break it into steps, owners, SLAs and exceptions."
+        "text": "Walk the process. Break it into steps, owners, SLAs and exceptions.",
+        "key": "See"
       },
       {
         "title": "Put a number on it",
-        "text": "Baseline before proposing anything, like the 32.7% straight-through rate."
+        "text": "Baseline before proposing anything, like the 32.7% straight-through rate.",
+        "key": "Measure"
       },
       {
         "title": "Find the real cause",
-        "text": "Fishbone the problem, and ask why adoption fails, not just which tool to add."
+        "text": "Fishbone the problem, and ask why adoption fails, not just which tool to add.",
+        "key": "Root cause"
       },
       {
         "title": "Weigh three options",
-        "text": "Always including the status quo, with honest trade-offs."
+        "text": "Always including the status quo, with honest trade-offs.",
+        "key": "Options"
       },
       {
         "title": "Make the rules explicit",
-        "text": "Turn tacit know-how into decision trees and reference tables, so a policy change is a one-cell edit."
+        "text": "Turn tacit know-how into decision trees and reference tables, so a policy change is a one-cell edit.",
+        "key": "Rules"
       },
       {
         "title": "Automate the clean path",
-        "text": "Route exceptions to people, validate against the human baseline, then hand over with a dashboard and owners."
+        "text": "Route exceptions to people, validate against the human baseline, then hand over with a dashboard and owners.",
+        "key": "Automate"
       }
     ],
     "beliefs": [
@@ -414,15 +502,18 @@
   "leadership": [
     {
       "title": "Senior Placement Coordinator, GIM",
-      "text": "Ran the placement process for 600+ students with 50+ firms (2025)."
+      "text": "Ran the placement process for 600+ students with 50+ firms (2025).",
+      "key": "600+ students · 50+ firms"
     },
     {
       "title": "Captain, RVCE Handball",
-      "text": "3rd at the National Handball Championship (2017) and 3rd at VTU (2018)."
+      "text": "3rd at the National Handball Championship (2017) and 3rd at VTU (2018).",
+      "key": "3rd at Nationals · 3rd at VTU"
     },
     {
       "title": "Vice-Captain, RVCE Football",
-      "text": "State-level winners."
+      "text": "State-level winners.",
+      "key": "State-level winners"
     }
   ],
   "contact": {

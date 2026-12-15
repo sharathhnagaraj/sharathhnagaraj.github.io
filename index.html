@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="lab.css">
   <link rel="stylesheet" href="helm.css">
+  <link rel="stylesheet" href="brief.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
@@ -38,6 +39,10 @@
     <a href="#hero" class="nav-logo" data-track="nav_clicked" data-track-target="logo">SHN<span class="logo-dot"></span></a>
     <div class="nav-links" id="navLinks"></div>
     <div class="nav-tools">
+      <button type="button" class="xray-toggle detail-toggle" id="detailToggle" aria-pressed="false" title="Open every card at once (D)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span>Full detail</span>
+      </button>
       <button type="button" class="xray-toggle" id="xrayToggle" aria-pressed="false" title="X-ray: see how this page is built (X)" data-track="xray_toggled">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 12h10"/></svg>
         <span>X-ray</span>

@@ -1,0 +1,215 @@
+/* =========================================================
+   brief.css: keywords first, detail on demand.
+   Each section shows short keywords and labelled numbers.
+   Every card opens for the full story; "Full detail" (or D) opens them all;
+   and every tool or skill chip asks Shary for the evidence.
+   Loaded after helm.css, so it wins over style.css and lab.css.
+   ========================================================= */
+
+/* ---------- a tighter rhythm ---------- */
+.section.brief { padding: 96px 0; }
+.brief .section-header { margin-bottom: 40px; }
+.brief .section-title { font-size: clamp(2rem, 4.2vw, 3.3rem); }
+.brief .section-line { margin-top: 18px; }
+.x-hint { margin-top: 16px; text-align: center; font-family: var(--mono); font-size: .74rem; letter-spacing: .04em; color: var(--dim); }
+
+/* ---------- hero: name, keywords, four labelled numbers ---------- */
+.hero-roles { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 16px 0 12px; font-family: var(--mono); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--hud); }
+.hero-roles span + span::before { content: '/'; margin-right: 12px; color: var(--dim); }
+.hero-section .hero-tagline { font-size: clamp(1.1rem, 1.7vw, 1.32rem); color: #e6f9ff; max-width: 640px; }
+.hero-section .hero-now { margin-top: 12px; }
+.hero-proof { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 26px 0 28px; max-width: 700px; }
+.proof-tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 14px 12px; border-radius: 14px;
+  background: rgba(6, 22, 36, .55); border: 1px solid var(--border); transition: border-color .3s, background .3s;
+}
+.proof-tile:hover { border-color: rgba(94, 235, 255, .4); background: rgba(8, 30, 48, .72); }
+.pt-main { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.pt-main:focus-visible { outline: 2px solid var(--hud); outline-offset: 5px; border-radius: 6px; }
+.pt-num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: clamp(1.45rem, 2.3vw, 1.95rem); line-height: 1; white-space: nowrap; color: #fff; }
+.pt-num .stat-prefix, .pt-num .stat-suffix { font-size: .78em; }
+.pt-label { font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); line-height: 1.35; }
+.pt-main[aria-expanded="true"] .pt-label { color: #fff; }
+.proof-tile .claim { margin-top: auto; }
+.readout-tip b { font-size: .95rem; }
+
+/* ---------- the method: one panel, six tabs ---------- */
+.method-section { --tone-a: #F59E0B; --tone-b: #22D3EE; --tone-c: #67E8F9; min-height: 100vh; min-height: 100svh; display: flex; align-items: flex-start; padding: 120px 0 80px; }
+.method-section .container { display: flex; }
+.method-section .chapter-card { --tone-a: inherit; --tone-b: inherit; --tone-c: inherit; }
+.method-card { width: min(560px, 100%); padding: 28px 28px 24px; }
+.method-card .section-label { margin-bottom: 8px; font-size: .7rem; }
+.method-card .section-label::before { display: none; }
+.mt-title { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.45rem, 2.3vw, 1.85rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin-bottom: 18px; }
+.mt-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 22px; }
+.mt-tab {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px 8px 11px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, .025); color: var(--muted); font: 500 .74rem/1.2 'Inter', sans-serif; text-align: left; transition: color .3s, border-color .3s, background .3s, box-shadow .3s;
+}
+.mt-tab b { font-family: var(--mono); font-size: .6rem; font-weight: 600; letter-spacing: .08em; color: var(--dim); }
+.mt-tab:hover { color: #fff; border-color: rgba(94, 235, 255, .35); }
+.mt-tab:focus-visible { outline: 2px solid var(--hud); outline-offset: 2px; }
+.mt-tab.is-done { color: #cfeaf3; }
+.mt-tab.is-done b, .mt-tab[aria-selected="true"] b { color: var(--tone-b); }
+.mt-tab[aria-selected="true"] { color: #fff; border-color: var(--tone-b); background: color-mix(in srgb, var(--tone-b) 12%, transparent); box-shadow: 0 0 20px -8px var(--tone-b); }
+.mt-prog { position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--tone-b); transform: scaleX(0); transform-origin: left; }
+.method-section.is-playing .mt-tab[aria-selected="true"] .mt-prog { animation: mtFill 5.2s linear forwards; }
+@keyframes mtFill { to { transform: scaleX(1); } }
+/* only the chosen step shows; the card's top stays put and only its foot moves */
+.mt-panel:not(.is-on) { display: none; }
+.mt-panel.is-on { animation: mtIn .45s var(--ease) both; }
+@keyframes mtIn { from { opacity: 0; transform: translateY(8px); } }
+.method-card .chapter-title { font-size: clamp(1.6rem, 2.8vw, 2.2rem); margin: 0 0 6px; }
+.method-card .chapter-text { font-size: .95rem; }
+.method-card .chapter-big { margin: 14px 0 2px; }
+.method-card .big-num { font-size: clamp(2.5rem, 4.4vw, 3.4rem); }
+.method-card .chapter-legend { margin-top: 12px; gap: 6px; }
+.mt-proof { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: baseline; margin-top: 14px; padding: 11px 13px; border-radius: 12px; background: rgba(255, 255, 255, .03); border: 1px solid var(--border); }
+.mt-proof p { font-size: .86rem; color: #e3f4fa; }
+.mt-proof em { grid-column: 2; font-style: normal; font-size: .7rem; color: var(--dim); }
+.mt-proof + .mt-proof { margin-top: 8px; }
+.method-card .chapter-visual { margin-top: 12px; font-size: .76rem; }
+.method-card .chapter-quote { font-size: 1.02rem; margin-top: 14px; }
+.method-card .beliefs { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 6px; }
+.method-card .belief { font-size: .7rem; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: rgba(255, 255, 255, .03); }
+
+/* ---------- drill-in cards ---------- */
+.x-card { padding: 0; border-radius: 18px; }
+.x-card .x-h { margin: 0; padding: 0; font: inherit; max-width: none; background: none; color: inherit; -webkit-background-clip: border-box; background-clip: border-box; }
+.x-head { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 18px; width: 100%; padding: 18px 22px 10px; }
+.x-head:focus-visible { outline: 2px solid var(--hud); outline-offset: -2px; border-radius: 18px; }
+.x-card:not(.is-open) { cursor: pointer; }
+.xp-when { flex: none; width: 92px; font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; color: var(--hud); }
+.x-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.x-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.16rem; line-height: 1.25; letter-spacing: -.01em; color: #fff; }
+.x-sub { font-size: .85rem; color: var(--muted); }
+.x-kicker { font-family: var(--mono); font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.x-plus { flex: none; position: relative; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); transition: border-color .3s, background .3s; }
+.x-plus::before, .x-plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.5px; border-radius: 1px; background: var(--hud); translate: -50% -50%; transition: rotate .35s var(--ease); }
+.x-plus::after { rotate: 90deg; }
+.x-card:hover .x-plus { border-color: rgba(94, 235, 255, .5); background: rgba(94, 235, 255, .08); }
+.x-card.is-open .x-plus::after { rotate: 0deg; }
+.x-card.is-open { border-color: rgba(94, 235, 255, .28); }
+
+/* the body opens to its own height, then hides from screen readers and Tab when shut */
+.x-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s var(--ease), visibility 0s .4s; }
+.x-card.is-open > .x-body, .note-wrap.is-open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .4s var(--ease), visibility 0s; }
+.x-inner { overflow: hidden; min-height: 0; }
+.x-card .x-inner > * { margin-left: 22px; margin-right: 22px; }
+.x-card .x-inner > :last-child { margin-bottom: 20px; }
+
+/* keyword chips: a number inside one carries its label */
+.kws { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 22px 18px; }
+.kw { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 8px; font-size: .8rem; line-height: 1.3; color: #dff6fd; background: rgba(94, 235, 255, .05); border: 1px solid rgba(94, 235, 255, .14); }
+.kw em { font-style: normal; font-family: var(--mono); font-size: .56rem; letter-spacing: .1em; text-transform: uppercase; color: var(--c, var(--dim)); }
+.kw--achieved { --c: #34D399; }
+.kw--scale { --c: #93C5FD; }
+.kw--projected { --c: #FBBF24; border-style: dashed; }
+.kw--target { --c: #C4B5FD; border-style: dashed; }
+.kw[class*="kw--"] { border-color: color-mix(in srgb, var(--c) 38%, transparent); }
+
+/* tool and skill chips are buttons: tap one and Shary answers */
+button.tech-tag, button.chip { font: inherit; cursor: pointer; transition: color .25s, border-color .25s, background .25s; }
+button.tech-tag { font-size: .74rem; font-weight: 500; border: 1px solid rgba(56, 189, 248, .22); }
+button.tech-tag:hover, button.chip:hover, button.tech-tag:focus-visible, button.chip:focus-visible { color: #fff; border-color: var(--hud); background: rgba(94, 235, 255, .12); outline: none; }
+
+/* ---------- experience ---------- */
+.xp-list { display: flex; flex-direction: column; gap: 12px; max-width: 920px; margin: 0 auto; }
+.xp-row .kws { padding-left: calc(22px + 92px + 18px); }
+.xp-row .x-inner > * { margin-left: calc(22px + 92px + 18px); }
+.x-sum { color: var(--muted); font-size: .92rem; margin-bottom: 12px; }
+.xp-loc { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; color: var(--dim); font-size: .78rem; white-space: nowrap; }
+.x-card .achievements-list { gap: 8px; margin-bottom: 14px; }
+.x-card .achievements-list li { font-size: .9rem; }
+
+/* ---------- case studies and builds ---------- */
+.brief-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.builds-grid.brief-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.project-card.x-card, .build-card.x-card { padding: 0; min-height: 0; display: block; }
+.project-card .x-head, .build-card .x-head { align-items: flex-start; padding: 18px 20px 10px; }
+.project-card .xp-when { width: auto; padding-top: 2px; font-size: .8rem; }
+.pj-key { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 0 20px 18px; }
+.pj-key b { font-family: 'Space Grotesk', sans-serif; font-size: 1.45rem; line-height: 1; color: #fff; }
+.pj-key span { font-size: .84rem; color: var(--muted); }
+.project-card .x-inner > *, .build-card .x-inner > * { margin-left: 20px; margin-right: 20px; }
+.project-card .case { gap: 10px; margin-bottom: 14px; }
+.project-card .case > div { grid-template-columns: 76px 1fr; gap: 10px; }
+.project-card .case dd { font-size: .88rem; }
+.build-card .x-head { padding-bottom: 18px; }
+.build-card .build-status { margin-bottom: 8px; }
+.build-card .x-title { font-size: 1.35rem; }
+.build-card .build-text { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+.brief .agents-host { margin: 0 0 26px; }
+.brief .agents-layout { grid-template-columns: minmax(260px, 380px) 1fr; gap: 40px; }
+
+/* ---------- skills: the sphere beside the keyword rows ---------- */
+.skills-layout { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: 36px; align-items: center; }
+.skills-layout .skills-sphere-wrap { height: 400px; margin: 0; }
+.skills-rows { display: flex; flex-direction: column; gap: 14px; }
+.skill-row { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: start; padding-bottom: 14px; border-bottom: 1px dashed var(--border); }
+.skill-row .skill-cat-title { display: flex; align-items: center; gap: 8px; margin: 5px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: .92rem; font-weight: 600; color: #fff; }
+.skill-row .skill-cat-title svg { color: var(--hud); flex: none; }
+.skill-row .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.skill-row .chip { padding: 6px 11px; font-size: .8rem; border-radius: 9px; }
+.skills-rows .x-hint { text-align: left; margin-top: 2px; }
+
+/* ---------- education and leadership on one strip ---------- */
+.edu-brief { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; max-width: 1000px; margin: 0 auto; }
+.edu-brief .edu-card { grid-column: span 3; flex-direction: row; align-items: flex-start; gap: 14px; padding: 20px 22px; text-align: left; }
+.edu-brief .edu-icon { width: 44px; height: 44px; flex: none; margin: 0; border-radius: 12px; animation: none; box-shadow: none; }
+.edu-brief .edu-card h3 { font-size: 1.12rem; }
+.edu-brief .edu-institution { font-size: .88rem; }
+.edu-brief .edu-note { font-size: .8rem; margin-top: 2px; }
+.edu-brief .lead-item { grid-column: span 2; gap: 12px; padding: 16px 18px; }
+.edu-brief .lead-icon { width: 34px; height: 34px; border-radius: 10px; }
+.edu-brief .lead-item h3 { font-size: .92rem; }
+.edu-brief .lead-item p { font-size: .82rem; }
+
+/* ---------- contact ---------- */
+.brief .contact-content { gap: 24px; }
+.brief .contact-tagline { font-size: clamp(1.05rem, 1.8vw, 1.3rem); }
+.brief .contact-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 960px; }
+.brief .contact-card { padding: 22px 14px; gap: 6px; font: inherit; color: inherit; cursor: pointer; }
+.brief .contact-card svg { margin-bottom: 2px; }
+.brief .contact-value { font-size: .86rem; word-break: normal; overflow-wrap: anywhere; }
+#noteToggle[aria-expanded="true"] { border-color: var(--hud); box-shadow: 0 0 26px -8px var(--hud); }
+.note-wrap { width: 100%; max-width: 880px; }
+.contact-visit { font-size: .82rem; color: var(--dim); }
+
+/* ---------- full-detail switch in the nav ---------- */
+.detail-toggle[aria-pressed="true"] { background: var(--hud); color: #04121a; box-shadow: 0 0 24px rgba(94, 235, 255, .55); }
+html.xray .x-body { transition: none; }
+
+/* ---------- phones and narrow windows ---------- */
+@media (max-width: 900px) {
+  .section.brief { padding: 70px 0; }
+  .brief .section-header { margin-bottom: 30px; }
+  .hero-proof { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 460px; }
+  .method-section { align-items: flex-end; min-height: 0; padding: 44vh 0 50px; }
+  .method-card { padding: 22px 18px 20px; }
+  .mt-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .xp-row .x-head { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 16px 18px 10px; }
+  .xp-row .xp-when { width: auto; grid-column: 1; }
+  .xp-row .x-main { grid-column: 1; }
+  .xp-row .x-plus { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .xp-row .kws, .kws { padding: 0 18px 16px; }
+  .xp-row .x-inner > *, .x-card .x-inner > * { margin-left: 18px; margin-right: 18px; }
+  .brief-grid, .builds-grid.brief-grid { grid-template-columns: 1fr; }
+  .brief .agents-layout { grid-template-columns: 1fr; gap: 20px; }
+  .skills-layout { grid-template-columns: 1fr; gap: 10px; }
+  .skills-layout .skills-sphere-wrap { height: 300px; }
+  .skill-row { grid-template-columns: 1fr; gap: 8px; }
+  .edu-brief { grid-template-columns: 1fr; }
+  .edu-brief .edu-card, .edu-brief .lead-item { grid-column: auto; }
+  .brief .contact-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+  .project-card .case > div { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .x-body, .x-plus::before, .x-plus::after { transition: none !important; }
+  .mt-panel.is-on { animation: none; }
+}
+
+/* agents legend: ring names and counts in a tight strip */
+.brief .agents-legend { grid-template-columns: repeat(4, auto); justify-content: start; gap: 6px 22px; }
+.brief .agents-legend li { grid-template-columns: 10px auto auto; }
+@media (max-width: 560px) { .brief .agents-legend { grid-template-columns: repeat(2, auto); } }

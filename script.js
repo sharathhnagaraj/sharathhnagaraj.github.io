@@ -51,12 +51,13 @@
      RENDER — every section comes from content.json
      ========================================================= */
   const NAV = [
-    ['hero', 'Home'], ['story-0', 'Method'], ['impact', 'Proof'], ['experience', 'Experience'],
+    ['hero', 'Home'], ['method', 'Method'], ['experience', 'Experience'],
     ['projects', 'Work'], ['builds', 'Agents'], ['skills', 'Skills'], ['contact', 'Contact'],
   ];
 
   /* claim-type badges: every number says what kind of number it is */
   let KINDS = {};
+  let DATA = null;
   const badge = (kind, small) => {
     const k = KINDS[kind];
     if (!k) return '';
@@ -72,6 +73,26 @@
 
   const tags = (list) => `<div class="tech-tags">${(list || []).map((t) => `<span class="tech-tag">${esc(t)}</span>`).join('')}</div>`;
 
+  /* ---------------- keywords first, detail on demand ---------------- */
+  // A keyword chip. If it holds a number, it carries that number's label (achieved, scale, projected, target).
+  const kw = (k) => {
+    const o = typeof k === 'string' ? { t: k } : (k || {});
+    const kd = o.kind && KINDS[o.kind];
+    return `<span class="kw${kd ? ' kw--' + esc(o.kind) : ''}">${esc(o.t)}${kd ? `<em>${esc(kd.label)}</em>` : ''}</span>`;
+  };
+  // Tool tags you can tap: Shary shows where each one was used.
+  const askTags = (list) => `<div class="tech-tags">${(list || []).map((t) => `<button type="button" class="tech-tag" data-kw="${esc(t)}" data-reticle="Ask Shary">${esc(t)}</button>`).join('')}</div>`;
+  const shortPeriod = (p) => {
+    const y = String(p || '').match(/\d{4}/g) || [];
+    if (!y.length) return esc(p);
+    if (/present|now/i.test(p)) return `${y[0]} – now`;
+    return y[1] && y[1] !== y[0] ? `${y[0]} – ${y[1].slice(2)}` : y[0];
+  };
+  const pad2 = (i) => String(i + 1).padStart(2, '0');
+  // A drill-in card: the head is a button; the body opens on demand.
+  const xHead = (id, inner, label) => `<h3 class="x-h"><button type="button" class="x-head" aria-expanded="false" aria-controls="${id}" data-reticle="${esc(label)}">${inner}<span class="x-plus" aria-hidden="true"></span></button></h3>`;
+  const xBody = (id, inner) => `<div class="x-body" id="${id}"><div class="x-inner">${inner}</div></div>`;
+
   function welcomeName() {
     const p = new URLSearchParams(location.search);
     const hi = (p.get('hi') || '').replace(/[^A-Za-z0-9 &.-]/g, '').trim().slice(0, 30);
@@ -81,12 +102,13 @@
   function renderHero(d) {
     const p = d.person;
     const hi = welcomeName();
-    const stats = (d.heroStats || []).map((s, i) => `
-      ${i ? '<div class="stat-divider"></div>' : ''}
-      <div class="hero-stat">
-        <span class="stat-prefix">${esc(s.prefix)}</span><span class="stat-number" data-target="${Number(s.value) || 0}">${fmtNum(Number(s.value) || 0)}</span><span class="stat-suffix">${esc(s.suffix)}</span>
-        <span class="stat-label">${esc(s.label)}</span>
-        ${badge(s.kind, true)}
+    const proof = (d.impact || []).map((m, i) => `
+      <div class="proof-tile" data-idx="${i}" data-card="${esc(m.title)}">
+        <button type="button" class="pt-main" data-readout="${i}" aria-expanded="false" data-reticle="Detail">
+          <span class="pt-num"><span class="stat-prefix">${esc(m.prefix)}</span><span class="stat-number" data-target="${Number(m.value) || 0}">${fmtNum(Number(m.value) || 0)}</span><span class="stat-suffix">${esc(m.suffix)}</span></span>
+          <span class="pt-label">${esc(m.title)}</span>
+        </button>
+        ${badge(m.kind, true)}
       </div>`).join('');
     const now = (d.experience && d.experience[0]) || null;
     return `
@@ -97,56 +119,60 @@
           <span class="name-line"><span class="char-wrap">${esc(p.firstLine)}</span></span>
           <span class="name-line"><span class="char-wrap">${esc(p.secondLine)}</span></span>
         </h1>
-        <p class="hero-tagline">${esc(p.tagline)}</p>
+        <p class="hero-roles">${(p.roles || []).map((r) => `<span>${esc(r)}</span>`).join('')}</p>
+        <p class="hero-tagline">${esc(p.headline || p.tagline)}</p>
         ${now ? `<p class="hero-now"><span class="now-pulse" aria-hidden="true"></span><span>Now: ${esc(now.role)}, ${esc(now.company)}</span></p>` : ''}
-        <div class="hero-stats">${stats}</div>
+        <div class="hero-proof" id="impact" role="group" aria-label="Proof: every number is labelled. Tap one for the detail.">${proof}</div>
         <div class="hero-cta">
-          <a href="#story-0" class="btn btn-primary" data-track="cta_clicked" data-track-label="see_method"><span>Watch the method</span>${icon('arrow')}</a>
+          <a href="#method" class="btn btn-primary" data-track="cta_clicked" data-track-label="see_method"><span>See the method</span>${icon('arrow')}</a>
           <button type="button" class="btn btn-outline" id="skimOpen" data-track="skim_opened">${icon('clock', 18)}<span>30-second version</span></button>
           <a href="cv.html" class="btn btn-ghost" data-track="cv_opened" data-track-from="hero">${icon('download', 18)}<span>CV</span></a>
         </div>
-        <p class="hero-refresh">This page is refreshed by Shary, my AI system of ${esc(String(d.meta.agentCount || '30+'))} agents. Last update ${fmtDate(d.meta.updated)}. <button type="button" class="link-btn" data-xray-open data-track="xray_opened" data-track-from="hero">See how it's built</button></p>
+        <p class="hero-refresh">Kept current by Shary, my AI system of ${esc(String(d.meta.agentCount || '30+'))} agents · ${fmtDate(d.meta.updated)} · <button type="button" class="link-btn" data-xray-open data-track="xray_opened" data-track-from="hero">How it's built</button></p>
       </div>
       <p class="chaos-caption" aria-hidden="true"><span class="hint-dot"></span><span class="chaos-fine">Every process starts like this. Point at the mess.</span><span class="chaos-touch">Every process starts like this.</span></p>
       <div class="scroll-indicator"><div class="mouse"><div class="mouse-wheel"></div></div><span>Scroll to fix it</span></div>
     </section>`;
   }
 
-  /* ---------------- the method, told by the particles ---------------- */
-  function renderStory(d) {
+  /* ---------------- the method: six steps in one panel, told by the particles ---------------- */
+  function renderMethod(d) {
     const st = d.story, steps = (d.method && d.method.steps) || [];
-    if (!st) return '';
+    if (!st || !st.chapters.length) return '';
     const n = st.chapters.length;
-    return st.chapters.map((c, i) => {
+    const tabs = st.chapters.map((c, i) => {
       const s = steps[c.step] || {};
-      const side = i % 2 ? 'right' : 'left';
+      return `<button type="button" role="tab" class="mt-tab" id="mt-tab-${i}" aria-selected="${i === 0}" aria-controls="mt-panel-${i}" tabindex="${i ? -1 : 0}" data-go-step="${i}"><b>${pad2(i)}</b><span>${esc(s.key || s.title)}</span><i class="mt-prog" aria-hidden="true"></i></button>`;
+    }).join('');
+    const proofLine = (kind, where, text) => `<div class="mt-proof">${badge(kind, true)}<p>${esc(text)}</p><em>${esc(where)}</em></div>`;
+    const panels = st.chapters.map((c, i) => {
+      const s = steps[c.step] || {};
       const big = c.big ? `<div class="chapter-big"><span class="big-num" data-target="${Number(c.big.value) || 0}" data-decimals="${Number(c.big.decimals) || 0}" data-prefix="${esc(c.big.prefix || '')}" data-suffix="${esc(c.big.suffix || '')}">${esc(c.big.prefix || '')}${Number(c.big.value).toFixed(Number(c.big.decimals) || 0)}${esc(c.big.suffix || '')}</span><span class="big-label">${esc(c.big.label)}</span></div>` : '';
       const legend = c.legend ? `<ul class="chapter-legend">${c.legend.map((l) => `<li class="tone-${esc(l.tone)}"><span class="sw" aria-hidden="true"></span><span>${esc(l.label)}</span>${l.value ? `<b>${esc(l.value)}</b>` : ''}</li>`).join('')}</ul>` : '';
-      const proof = c.proof ? `<div class="chapter-proof"><div class="proof-top">${badge(c.kind)}<span class="proof-where">${esc(c.where)}</span></div><p>${esc(c.proof)}</p>${c.extra ? `<div class="proof-top proof-extra">${badge(c.extra.kind)}<span class="proof-where">${esc(c.extra.where)}</span></div><p>${esc(c.extra.text)}</p>` : ''}</div>` : '';
-      const coda = i === n - 1 ? `<blockquote class="chapter-quote">“${esc(d.method.quote)}”</blockquote><div class="beliefs">${d.method.beliefs.map((b) => `<span class="belief">${esc(b)}</span>`).join('')}</div>` : '';
+      const proof = c.proof ? proofLine(c.kind, c.where, c.proof) + (c.extra ? proofLine(c.extra.kind, c.extra.where, c.extra.text) : '') : '';
+      const coda = i === n - 1 && d.method.quote ? `<blockquote class="chapter-quote">“${esc(d.method.quote)}”</blockquote>` : '';
       return `
-    <section id="story-${i}" class="section chapter chapter--${side}" data-scene="${esc(c.scene)}" data-name="${esc(s.title || 'Method')}" data-idx="${i}">
+          <div role="tabpanel" class="mt-panel${i ? '' : ' is-on'}" id="mt-panel-${i}" aria-labelledby="mt-tab-${i}" data-step="${i}" data-scene="${esc(c.scene)}"${i ? ' inert aria-hidden="true"' : ''}>
+            <h3 class="chapter-title">${esc(s.title)}</h3>
+            <p class="chapter-text">${esc(s.text)}</p>
+            ${big}${legend}${proof}${coda}
+            <p class="chapter-visual">${icon('spark', 14)}<span>${esc(c.visual)}</span></p>
+          </div>`;
+    }).join('');
+    const beliefs = ((d.method && d.method.beliefs) || []).map((b) => `<span class="belief">${esc(b)}</span>`).join('');
+    return `
+    <section id="method" class="section method-section" data-scene="${esc(st.chapters[0].scene)}" data-name="Method">
       <div class="container">
-        <div class="chapter-card">
-          ${i === 0 ? `<p class="chapter-intro">${esc(st.intro)}</p>` : ''}
-          <span class="chapter-step"><b>${String(i + 1).padStart(2, '0')}</b> / ${String(n).padStart(2, '0')} · ${esc(st.label)}</span>
-          <h2 class="chapter-title">${esc(s.title)}</h2>
-          <p class="chapter-text">${esc(s.text)}</p>
-          ${big}
-          <p class="chapter-visual">${icon('spark', 14)}<span>${esc(c.visual)}</span></p>
-          ${legend}
-          ${proof}
-          ${coda}
+        <div class="method-card chapter-card" data-card="method">
+          <span class="section-label">${esc(st.label)}</span>
+          <h2 class="mt-title">Mess to machine, in ${n} steps</h2>
+          <div class="mt-tabs" role="tablist" aria-label="The method, step by step">${tabs}</div>
+          <div class="mt-panels">${panels}
+          </div>
+          <div class="beliefs">${beliefs}</div>
         </div>
       </div>
     </section>`;
-    }).join('');
-  }
-
-  function renderRail(d) {
-    const steps = (d.method && d.method.steps) || [];
-    if (!d.story) return '';
-    return `<nav class="method-rail" aria-label="The method, step by step">${d.story.chapters.map((c, i) => `<a href="#story-${i}" data-rail="${i}"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label">${esc((steps[c.step] || {}).title || '')}</span></a>`).join('')}</nav>`;
   }
 
   function renderSkim(d) {
@@ -169,73 +195,39 @@
       </div>`;
   }
 
-
-
-
-
   function renderExperience(d) {
     return `
-    <section id="experience" class="section" data-scene="experience" data-name="Experience">
+    <section id="experience" class="section brief" data-scene="experience" data-name="Experience">
       <div class="container">
-        ${header('Career journey', 'Where I have worked')}
-        <div class="timeline">
-          <div class="timeline-line"></div>
+        ${header('Career', 'Where I have worked')}
+        <div class="xp-list">
           ${d.experience.map((x, i) => `
-          <div class="timeline-item ${i % 2 ? 'left' : 'right'}" data-idx="${i}">
-            <div class="timeline-marker"><div class="marker-inner"></div></div>
-            <div class="timeline-content glass-card" data-card="${esc(x.company)}">
-              <div class="timeline-header">
-                <div><h3>${esc(x.company)}</h3><span class="timeline-role">${esc(x.role)}</span></div>
-                <div class="timeline-meta"><span class="timeline-date">${esc(x.period)}</span><span class="timeline-location">${icon('pin', 13)}${esc(x.location)}</span></div>
-              </div>
-              <p>${esc(x.summary)}</p>
-              <ul class="achievements-list">${x.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
-              ${tags(x.tags)}
-            </div>
-          </div>`).join('')}
+          <article class="xp-row glass-card x-card" data-idx="${i}" data-card="${esc(x.company)}">
+            ${xHead(`xp-${i}`, `<span class="xp-when">${shortPeriod(x.period)}</span><span class="x-main"><span class="x-title">${esc(x.company)}</span><span class="x-sub">${esc(x.role)}</span></span>`, 'Open: ' + x.company)}
+            <div class="kws">${(x.keys || (x.tags || []).slice(0, 4)).map(kw).join('')}</div>
+            ${xBody(`xp-${i}`, `<p class="x-sum">${esc(x.summary)} <span class="xp-loc">${icon('pin', 12)}${esc(x.location)}</span></p><ul class="achievements-list">${x.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>${askTags(x.tags)}`)}
+          </article>`).join('')}
         </div>
-      </div>
-    </section>`;
-  }
-
-  function renderImpact(d) {
-    return `
-    <section id="impact" class="section" data-scene="impact" data-name="Proof">
-      <div class="container">
-        ${header('Proof', 'Every number, labelled')}
-        <p class="kinds-legend">${Object.keys(KINDS).map((k) => badge(k, true)).join('')}<span>Tap a label to see what it means.</span></p>
-        <div class="impact-grid">
-          ${d.impact.map((m, i) => `
-          <div class="impact-card glass-card depth-card" data-card="${esc(m.title)}" data-idx="${i}">
-            <div class="impact-glow"></div>
-            <div class="impact-icon">${icon(m.icon, 36)}</div>
-            <div class="impact-value"><span class="impact-prefix">${esc(m.prefix)}</span><span class="impact-number" data-target="${Number(m.value) || 0}">0</span><span class="impact-suffix">${esc(m.suffix)}</span></div>
-            <h3>${esc(m.title)}</h3>
-            <p>${esc(m.text)}</p>
-            <div class="impact-foot">${badge(m.kind)}${KINDS[m.kind] && KINDS[m.kind].label.toLowerCase() === String(m.note).toLowerCase() ? '' : `<span class="impact-note">${esc(m.note)}</span>`}</div>
-          </div>`).join('')}
-        </div>
+        <p class="x-hint">Tap a role to open it. Tap a tool and Shary shows where it was used.</p>
       </div>
     </section>`;
   }
 
   function renderProjects(d) {
     return `
-    <section id="projects" class="section" data-scene="projects" data-name="Work">
+    <section id="projects" class="section brief" data-scene="projects" data-name="Work">
       <div class="container">
         ${header('Selected work', 'Problems I have solved')}
-        <div class="projects-grid">
+        <div class="projects-grid brief-grid">
           ${d.projects.map((p, i) => `
-          <article class="project-card glass-card depth-card" data-card="${esc(p.title)}" data-idx="${i}">
-            <div class="project-number">${String(i + 1).padStart(2, '0')}</div>
-            <div class="project-category-badge">${esc(p.kicker)}</div>
-            <h3>${esc(p.title)}</h3>
-            <dl class="case">
+          <article class="project-card glass-card x-card" data-idx="${i}" data-card="${esc(p.title)}">
+            ${xHead(`pj-${i}`, `<span class="xp-when">${pad2(i)}</span><span class="x-main"><span class="x-kicker">${esc(p.kicker)}</span><span class="x-title">${esc(p.title)}</span></span>`, 'Open: case study')}
+            ${p.key ? `<p class="pj-key"><b>${esc(p.key.value)}</b><span>${esc(p.key.label)}</span>${p.key.kind ? badge(p.key.kind, true) : ''}</p>` : ''}
+            ${xBody(`pj-${i}`, `<dl class="case">
               <div><dt>Problem</dt><dd>${esc(p.problem)}</dd></div>
               <div><dt>Approach</dt><dd>${esc(p.approach)}</dd></div>
               <div class="case-result"><dt>${icon('bolt', 14)} Result</dt><dd>${esc(p.result)}</dd></div>
-            </dl>
-            ${tags(p.tags)}
+            </dl>${askTags(p.tags)}`)}
           </article>`).join('')}
         </div>
       </div>
@@ -244,41 +236,39 @@
 
   function renderBuilds(d) {
     return `
-    <section id="builds" class="section" data-scene="builds" data-name="Agents">
+    <section id="builds" class="section brief" data-scene="builds" data-name="Agents">
       <div class="container">
         ${header('Side builds', 'The agents behind this page')}
         <div id="agentsHost" class="agents-host"></div>
-        <div class="builds-grid">
+        <div class="builds-grid brief-grid">
           ${d.builds.map((b, i) => `
-          <article class="build-card glass-card depth-card" data-card="${esc(b.name)}" data-idx="${i}">
-            <span class="build-status"><span class="status-dot"></span>${esc(b.status)}</span>
-            <h3>${esc(b.name)}</h3>
-            <p class="build-kind">${esc(b.kind)}</p>
-            <p class="build-text">${esc(b.text)}</p>
-            ${tags(b.tags)}
+          <article class="build-card glass-card x-card" data-idx="${i}" data-card="${esc(b.name)}">
+            ${xHead(`bd-${i}`, `<span class="x-main"><span class="build-status"><span class="status-dot"></span>${esc(b.status)}</span><span class="x-title">${esc(b.name)}</span><span class="x-sub">${esc(b.kind)}</span></span>`, 'Open: ' + b.name)}
+            ${xBody(`bd-${i}`, `<p class="build-text">${esc(b.text)}</p>${askTags(b.tags)}`)}
           </article>`).join('')}
         </div>
       </div>
     </section>`;
   }
 
-
-
   function renderSkills(d) {
     return `
-    <section id="skills" class="section" data-scene="skills" data-name="Skills">
+    <section id="skills" class="section brief" data-scene="skills" data-name="Skills">
       <div class="container">
         ${header('Toolkit', 'Skills & technologies')}
-        <div class="skills-sphere-wrap" id="sphereWrap">
-          <div class="skills-sphere" id="skillsSphere"></div>
-          <p class="sphere-hint">Drag to spin</p>
-        </div>
-        <div class="skills-grid">
-          ${d.skills.groups.map((g) => `
-          <div class="skill-group glass-card" data-card="${esc(g.title)}">
-            <h3 class="skill-cat-title">${icon(g.icon, 20)}${esc(g.title)}</h3>
-            <div class="chips">${g.items.map((it) => `<span class="chip">${esc(it)}</span>`).join('')}</div>
-          </div>`).join('')}
+        <div class="skills-layout">
+          <div class="skills-sphere-wrap" id="sphereWrap">
+            <div class="skills-sphere" id="skillsSphere"></div>
+            <p class="sphere-hint">Drag to spin</p>
+          </div>
+          <div class="skills-rows">
+            ${d.skills.groups.map((g) => `
+            <div class="skill-row" data-card="${esc(g.title)}">
+              <h3 class="skill-cat-title">${icon(g.icon, 18)}${esc(g.title)}</h3>
+              <div class="chips">${g.items.map((it) => `<button type="button" class="chip" data-kw="${esc(it)}" data-reticle="Ask Shary">${esc(it)}</button>`).join('')}</div>
+            </div>`).join('')}
+            <p class="x-hint">Tap any skill: Shary shows the evidence, or tells you it's missing.</p>
+          </div>
         </div>
       </div>
     </section>`;
@@ -286,27 +276,20 @@
 
   function renderEducation(d) {
     return `
-    <section id="education" class="section" data-scene="education" data-name="Education">
+    <section id="education" class="section brief" data-scene="education" data-name="Education">
       <div class="container">
         ${header('Education & leadership', 'Where I learned')}
-        <div class="edu-layout">
-          <div class="edu-grid">
-            ${d.education.map((e, i) => `
-            <div class="edu-card glass-card depth-card" data-card="${esc(e.school)}" data-idx="${i}">
-              <div class="edu-icon">${icon('cap', 32)}</div>
-              <span class="edu-badge">${esc(e.period)}</span>
-              <h3>${esc(e.degree)}</h3>
-              <p class="edu-institution">${esc(e.school)}</p>
-              <p class="edu-note">${esc(e.note)}</p>
-            </div>`).join('')}
-          </div>
-          <ul class="leadership">
-            ${d.leadership.map((l, i) => `
-            <li class="lead-item glass-card" data-idx="${i}" data-card="${esc(l.title)}">
-              <span class="lead-icon">${icon('trophy', 20)}</span>
-              <div><h3>${esc(l.title)}</h3><p>${esc(l.text)}</p></div>
-            </li>`).join('')}
-          </ul>
+        <div class="edu-brief">
+          ${d.education.map((e, i) => `
+          <div class="edu-card glass-card" data-card="${esc(e.school)}" data-idx="${i}">
+            <span class="edu-icon">${icon('cap', 22)}</span>
+            <div><h3>${esc(e.degree)}</h3><p class="edu-institution">${esc(e.school)} · ${shortPeriod(e.period)}</p><p class="edu-note">${esc(e.note)}</p></div>
+          </div>`).join('')}
+          ${d.leadership.map((l, i) => `
+          <div class="lead-item glass-card" data-idx="${i}" data-card="${esc(l.title)}" title="${esc(l.text)}">
+            <span class="lead-icon">${icon('trophy', 18)}</span>
+            <div><h3>${esc(l.title)}</h3><p>${esc(l.key || l.text)}</p></div>
+          </div>`).join('')}
         </div>
       </div>
     </section>`;
@@ -315,25 +298,27 @@
   function renderContact(d) {
     const p = d.person;
     return `
-    <section id="contact" class="section" data-scene="contact" data-name="Contact">
+    <section id="contact" class="section brief" data-scene="contact" data-name="Contact">
       <div class="container">
         ${header('Get in touch', "Let's connect")}
         <div class="contact-content">
           <p class="contact-tagline">${esc(d.contact.tagline)}</p>
           <div class="contact-cards">
             <a href="mailto:${esc(p.email)}" class="contact-card glass-card" data-track="contact_clicked" data-track-channel="email" data-card="email">
-              ${icon('mail', 28)}<span class="contact-label">Email</span><span class="contact-value">${esc(p.email)}</span>
+              ${icon('mail', 26)}<span class="contact-label">Email</span><span class="contact-value">${esc(p.email)}</span>
             </a>
             <a href="${esc(p.linkedin)}" target="_blank" rel="noopener noreferrer" class="contact-card glass-card" data-track="contact_clicked" data-track-channel="linkedin" data-card="linkedin">
-              ${icon('linkedin', 28)}<span class="contact-label">LinkedIn</span><span class="contact-value">${esc(p.name)}</span>
+              ${icon('linkedin', 26)}<span class="contact-label">LinkedIn</span><span class="contact-value">${esc(p.name)}</span>
             </a>
             <a href="cv.html" class="contact-card glass-card" data-track="cv_opened" data-track-from="contact" data-card="cv">
-              ${icon('download', 28)}<span class="contact-label">CV</span><span class="contact-value">View &amp; download</span>
+              ${icon('download', 26)}<span class="contact-label">CV</span><span class="contact-value">View &amp; download</span>
             </a>
+            <button type="button" class="contact-card glass-card" id="noteToggle" aria-expanded="false" aria-controls="noteWrap" data-card="note">
+              ${icon('send', 26)}<span class="contact-label">Note</span><span class="contact-value">Leave me a note</span>
+            </button>
           </div>
 
-          <div id="visitMapHost" class="visit-host"></div>
-
+          <div class="x-body note-wrap" id="noteWrap"><div class="x-inner">
           <form class="note-card glass-card" id="noteForm" novalidate>
             <div class="note-head">
               <h3>Leave a note</h3>
@@ -354,6 +339,9 @@
             </div>
             <p class="note-privacy">I'll only use these details to reply to you.</p>
           </form>
+          </div></div>
+
+          <p class="contact-visit"><button type="button" class="link-btn" data-visit-open>See your visit to this page as a process map</button></p>
         </div>
       </div>
     </section>`;
@@ -374,10 +362,10 @@
     $('#navLinks').innerHTML = NAV.map(([id, label], i) =>
       `<a href="#${id}" class="nav-link${i ? '' : ' active'}" data-track="nav_clicked" data-track-target="${id}">${label}</a>`).join('');
     $('#app').innerHTML = [
-      renderHero(d), renderStory(d), renderImpact(d), renderExperience(d), renderProjects(d),
+      renderHero(d), renderMethod(d), renderExperience(d), renderProjects(d),
       renderBuilds(d), renderSkills(d), renderEducation(d), '<div id="fitHost"></div>', renderContact(d),
     ].join('');
-    $('#railHost').innerHTML = renderRail(d);
+    $('#railHost').innerHTML = '';
     $('#skimBody').innerHTML = renderSkim(d);
     $('#footer').innerHTML = renderFooter(d);
   }
@@ -385,30 +373,186 @@
   /* claim badges open a small definition card (KPI-card style) */
   function initClaims() {
     let tip = null;
-    const close = () => { if (tip) { tip.remove(); tip = null; } };
-    document.addEventListener('click', (e) => {
-      const b = e.target.closest && e.target.closest('.claim');
-      if (!b) { if (tip && !e.target.closest('.claim-tip')) close(); return; }
-      e.stopPropagation();
-      const k = KINDS[b.dataset.kind];
-      const was = tip && tip.dataset.for === b.dataset.kind && tip._btn === b;
-      close();
-      if (was || !k) return;
-      tip = document.createElement('div');
-      tip.className = `claim-tip claim-tip--${b.dataset.kind}`;
-      tip.setAttribute('role', 'tooltip');
-      tip.dataset.for = b.dataset.kind;
-      tip._btn = b;
-      tip.innerHTML = `<b>${esc(k.label)}</b><span>${esc(k.text)}</span><em>Every number on this page carries one of these labels.</em>`;
-      document.body.appendChild(tip);
+    const close = () => {
+      if (!tip) return;
+      if (tip._btn && tip._btn.hasAttribute('aria-expanded')) tip._btn.setAttribute('aria-expanded', 'false');
+      tip.remove(); tip = null;
+    };
+    const place = (b, w) => {
       const r = b.getBoundingClientRect();
-      const w = Math.min(260, innerWidth - 24);
       tip.style.width = w + 'px';
       tip.style.left = clamp(r.left + r.width / 2 - w / 2, 12, innerWidth - w - 12) + 'px';
       tip.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    };
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.claim, [data-readout]');
+      if (!b) { if (tip && !e.target.closest('.claim-tip')) close(); return; }
+      e.stopPropagation();
+      const was = tip && tip._btn === b;
+      close();
+      if (was) return;
+      // a proof number: what it is, where it comes from
+      if (b.hasAttribute('data-readout')) {
+        const m = DATA && DATA.impact && DATA.impact[Number(b.dataset.readout)];
+        if (!m) return;
+        const k = KINDS[m.kind] || { label: m.kind };
+        tip = document.createElement('div');
+        tip.className = `claim-tip readout-tip claim-tip--${m.kind}`;
+        tip.setAttribute('role', 'tooltip');
+        tip._btn = b;
+        tip.innerHTML = `<b>${esc(m.prefix)}${fmtNum(Number(m.value) || 0)}${esc(m.suffix)} ${esc(m.title)}</b><span>${esc(m.text)}</span><em>${esc(k.label)}${String(m.note).toLowerCase() === String(k.label).toLowerCase() ? '' : ' · ' + esc(m.note)}</em>`;
+        document.body.appendChild(tip);
+        b.setAttribute('aria-expanded', 'true');
+        place(b, Math.min(300, innerWidth - 24));
+        A.track('proof_opened', { card: m.title });
+        return;
+      }
+      const k = KINDS[b.dataset.kind];
+      if (!k) return;
+      tip = document.createElement('div');
+      tip.className = `claim-tip claim-tip--${b.dataset.kind}`;
+      tip.setAttribute('role', 'tooltip');
+      tip._btn = b;
+      tip.innerHTML = `<b>${esc(k.label)}</b><span>${esc(k.text)}</span><em>Every number on this page carries one of these labels.</em>`;
+      document.body.appendChild(tip);
+      place(b, Math.min(260, innerWidth - 24));
     }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
     window.addEventListener('resize', close);
+  }
+
+  /* =========================================================
+     DRILL-IN: the page shows keywords; every card opens for the detail
+     ========================================================= */
+  const layoutSoon = () => { clearTimeout(layoutSoon.t); layoutSoon.t = setTimeout(() => document.dispatchEvent(new CustomEvent('shn:layout')), 460); };
+  function setCard(card, open) {
+    const btn = card && $('.x-head', card);
+    if (!btn) return false;
+    const v = open == null ? btn.getAttribute('aria-expanded') !== 'true' : !!open;
+    btn.setAttribute('aria-expanded', String(v));
+    card.classList.toggle('is-open', v);
+    return v;
+  }
+  function initDrill() {
+    const toggle = $('#detailToggle');
+    const setAll = (v) => {
+      $$('.x-card').forEach((c) => setCard(c, v));
+      if (toggle) toggle.setAttribute('aria-pressed', String(v));
+      document.documentElement.classList.toggle('detail-on', v);
+      layoutSoon();
+    };
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t.closest) return;
+      const head = t.closest('.x-head');
+      // a closed card opens from anywhere on it; an open one closes from its head
+      const card = head ? head.closest('.x-card') : t.closest('.x-card:not(.is-open)');
+      if (card && (head || !t.closest('a, button, input, textarea, select, .claim'))) {
+        const v = setCard(card, head ? null : true);
+        if (v) A.track('card_opened', { card: card.dataset.card, section: (card.closest('section') || {}).id });
+        layoutSoon();
+        return;
+      }
+      const nt = t.closest('#noteToggle');
+      if (nt) {
+        const w = $('#noteWrap'), v = nt.getAttribute('aria-expanded') !== 'true';
+        nt.setAttribute('aria-expanded', String(v));
+        w.classList.toggle('is-open', v);
+        if (v) {
+          A.track('note_opened');
+          setTimeout(() => { const f = $('#noteForm input'); if (f) f.focus({ preventScroll: true }); w.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' }); }, 380);
+        }
+        layoutSoon();
+        return;
+      }
+      if (t.closest('[data-visit-open]')) { const b = $('.visit-bar'); if (b) b.click(); }
+    });
+    if (toggle) toggle.addEventListener('click', () => { const v = toggle.getAttribute('aria-pressed') !== 'true'; setAll(v); A.track('detail_toggled', { on: v }); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'd' && e.key !== 'D') return;
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) return;
+      if (toggle) toggle.click();
+    });
+    return setAll;
+  }
+
+  // Take the visitor to something and open whatever hides it (a card or a method step).
+  let methodCtl = null;
+  function reveal(sel, instant) {
+    const el = typeof sel === 'string' ? document.querySelector(sel) : sel;
+    if (!el) return false;
+    const card = el.closest('.x-card');
+    if (card) { setCard(card, true); layoutSoon(); }
+    const step = el.closest('#method [data-step]');
+    if (step && methodCtl) methodCtl.go(Number(step.dataset.step), 'reveal');
+    const target = card || (step ? $('#method .method-card') : el);
+    const top = target.getBoundingClientRect().top + window.scrollY - (isSmall() ? 90 : 110);
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion || instant ? 'auto' : 'smooth' });
+    return true;
+  }
+
+  /* the method: six steps in one panel. Plays once on its own, then it's yours. */
+  function initMethod(scene3d) {
+    const sec = $('#method');
+    if (!sec) return null;
+    const tabs = $$('.mt-tab', sec), panels = $$('.mt-panel', sec), card = $('.method-card', sec);
+    const n = tabs.length, DWELL = 5200;
+    let cur = 0, active = false, inView = false, paused = false, auto = !reduceMotion, timer = 0;
+    const tones = (scene) => {
+      const c = scene3d && scene3d.colors(scene);
+      if (c) c.forEach((v, i) => sec.style.setProperty('--tone-' + 'abc'[i], v));
+    };
+    function restart() {
+      clearTimeout(timer);
+      sec.classList.remove('is-playing');
+      if (!auto || !inView || paused) return;
+      void sec.offsetWidth;
+      sec.classList.add('is-playing');
+      timer = setTimeout(() => { if (cur >= n - 1) { auto = false; sec.classList.remove('is-playing', 'is-auto'); return; } go(cur + 1, 'auto'); }, DWELL);
+    }
+    function go(i, by) {
+      i = clamp(i, 0, n - 1);
+      const changed = i !== cur;
+      cur = i;
+      tabs.forEach((t, k) => { const on = k === i; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; t.classList.toggle('is-done', k < i); });
+      panels.forEach((p, k) => {
+        const on = k === i;
+        p.classList.toggle('is-on', on);
+        if (on) { p.removeAttribute('inert'); p.removeAttribute('aria-hidden'); } else { p.setAttribute('inert', ''); p.setAttribute('aria-hidden', 'true'); }
+      });
+      const scene = panels[i].dataset.scene;
+      sec.dataset.scene = scene;
+      tones(scene);
+      if (active && scene3d) scene3d.setScene(scene);
+      const big = $('.big-num', panels[i]);
+      if (big && changed) countUp(big);
+      if (by !== 'auto' && by !== 'init') {
+        auto = false;
+        sec.classList.remove('is-auto');
+        if (changed) A.track('method_step', { step: i + 1, by });
+      }
+      restart();
+      document.dispatchEvent(new CustomEvent('shn:step', { detail: { index: i, name: tabs[i].textContent.replace(/^\d+/, '').trim(), by } }));
+    }
+    tabs.forEach((t) => t.addEventListener('click', () => go(Number(t.dataset.goStep), 'click')));
+    $('.mt-tabs', sec).addEventListener('keydown', (e) => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      let to = null;
+      if (k) to = clamp(cur + k, 0, n - 1);
+      if (e.key === 'Home') to = 0;
+      if (e.key === 'End') to = n - 1;
+      if (to == null) return;
+      e.preventDefault();
+      go(to, 'key');
+      tabs[to].focus();
+    });
+    if (auto) sec.classList.add('is-auto');
+    card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { paused = true; restart(); } });
+    card.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { paused = false; restart(); } });
+    new IntersectionObserver(([en]) => { inView = en.isIntersecting; restart(); }, { threshold: 0.45 }).observe(card);
+    document.addEventListener('shn:section', (e) => { active = e.detail.id === 'method'; });
+    go(0, 'init');
+    return { go, current: () => cur };
   }
 
   /* 30-second version */
@@ -1130,13 +1274,13 @@
     const SCENES = {
       hero:       { shape: 'chaos',   x: 2.4,  y: 0,    s: 1,    rotX: 0.1,  op: 1,    mop: 0.5, my: 0.3, radial: 0, halo: 0, spin: 0.12, order: 1, colors: ['#F59E0B', '#FB7185', '#38BDF8'] },
       spaghetti:  Object.assign({}, STORY, { shape: 'spaghetti', s: 0.85, face: false, rotX: 0.2, spin: 0.15, colors: ['#F59E0B', '#FB7185', '#22D3EE'] }),
-      waffle:     Object.assign({}, STORY, { shape: 'waffle',   x: -2.7, s: 0.9, colors: ['#F59E0B', '#22D3EE', '#67E8F9'] }),
+      waffle:     Object.assign({}, STORY, { shape: 'waffle',   x: 2.7, s: 0.9, colors: ['#F59E0B', '#22D3EE', '#67E8F9'] }),
       fishbone:   Object.assign({}, STORY, { shape: 'fishbone', x: 2.5, s: 0.82, colors: ['#38BDF8', '#FB7185', '#FBBF24'] }),
-      lanes:      Object.assign({}, STORY, { shape: 'lanes',    x: -2.6, s: 0.85, colors: ['#F59E0B', '#22D3EE', '#67E8F9'] }),
+      lanes:      Object.assign({}, STORY, { shape: 'lanes',    x: 2.6, s: 0.85, colors: ['#F59E0B', '#22D3EE', '#67E8F9'] }),
       tree:       Object.assign({}, STORY, { shape: 'tree',     x: 2.5, s: 0.82, colors: ['#0EA5E9', '#22D3EE', '#FB923C'] }),
-      pipeline:   Object.assign({}, STORY, { shape: 'pipeline', x: -2.4, s: 0.85, colors: ['#0EA5E9', '#22D3EE', '#FB923C'] }),
+      pipeline:   Object.assign({}, STORY, { shape: 'pipeline', x: 2.5, s: 0.85, colors: ['#0EA5E9', '#22D3EE', '#FB923C'] }),
       impact:     { shape: 'bars',    x: 0,    y: -0.2, s: 0.95, rotX: 0.35, op: 0.6,  radial: 0, halo: 0, spin: 0.7, colors: ['#10B981', '#22D3EE', '#FBBF24'] },
-      experience: { shape: 'helix',   x: 3.4,  y: 0,    s: 0.95, rotX: 0.1,  op: 0.75, radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#22D3EE', '#FB923C'] },
+      experience: { shape: 'helix',   x: 4.5,  y: 0,    s: 0.9,  rotX: 0.1,  op: 0.5,  radial: 0, halo: 0, spin: 1,   colors: ['#22D3EE', '#22D3EE', '#FB923C'] },
       projects:   { shape: 'wave',    x: 0,    y: -1.4, s: 1,    rotX: 0.55, op: 0.6,  radial: 0, halo: 0, spin: 0.3, colors: ['#0EA5E9', '#FFB547', '#22D3EE'] },
       builds:     { shape: 'rings',   x: -2.9, y: 0.3,  s: 0.8,  rotX: 1.15, op: 0.32, radial: 0, halo: 0, spin: 0.2, colors: ['#0EA5E9', '#FBBF24', '#22D3EE'] },
       skills:     { shape: 'galaxy',  x: 0,    y: 0,    s: 1.1,  rotX: 0.9,  op: 0.7,  radial: 1, halo: 0, spin: 1,   colors: ['#FDE68A', '#0EA5E9', '#22D3EE'] },
@@ -1356,7 +1500,7 @@
 
     if (!hasGSAP) {
       return () => {
-        $$('.stat-number, .impact-number').forEach(countUp);
+        $$('.stat-number').forEach(countUp);
         $$('.big-num').forEach(countUp);
         $('.hero-name').classList.add('ready');
       };
@@ -1364,7 +1508,7 @@
 
     // The name and tagline are already in the HTML at first paint, so they never animate in.
     // Only what wasn't in the static shell fades up, fast: nothing a recruiter needs waits.
-    const heroBits = ['.welcome-pill', '.hero-now', '.hero-stats', '.hero-cta', '.hero-refresh'].filter((s) => $(s));
+    const heroBits = ['.welcome-pill', '.hero-roles', '.hero-now', '.hero-proof', '.hero-cta', '.hero-refresh'].filter((s) => $(s));
     gsap.set(heroBits, { opacity: 0, y: 24 });
     gsap.set(['.scroll-indicator', '.chaos-caption', '.hud'], { opacity: 0 });
 
@@ -1383,55 +1527,23 @@
 
     gsap.to('.hero-content', { y: -150, opacity: 0, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
 
-    $$('.chapter').forEach((ch) => {
-      const card = $('.chapter-card', ch);
-      const side = ch.classList.contains('chapter--right') ? 1 : -1;
-      gsap.from(card, { opacity: 0, x: isSmall() ? 0 : side * 60, y: isSmall() ? 50 : 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: ch, start: 'top 70%' } });
-      const big = $('.big-num', ch);
-      if (big) {
-        ScrollTrigger.create({ trigger: ch, start: 'top 60%', once: true, onEnter: () => countUp(big) });
-      }
+    gsap.from('.method-card', { opacity: 0, y: isSmall() ? 50 : 0, x: isSmall() ? 0 : -60, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '#method', start: 'top 70%' } });
+
+    // compact cards rise in, a beat apart within each row
+    $$('.xp-list, .brief-grid, .skills-rows, .edu-brief, .contact-cards').forEach((grid) => {
+      const items = $$(':scope > .glass-card, :scope > .skill-row', grid);
+      if (!items.length) return;
+      gsap.from(items, { opacity: 0, y: 46, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: grid, start: 'top 88%' } });
     });
-
-    gsap.from('.timeline-line', { scaleY: 0, ease: 'none', scrollTrigger: { trigger: '.timeline', start: 'top 70%', end: 'bottom 60%', scrub: 0.6 } });
-    $$('.timeline-item').forEach((item) => {
-      const right = item.classList.contains('right') || isSmall();
-      gsap.from($('.timeline-content', item), { opacity: 0, x: right ? 140 : -140, rotationY: right ? -40 : 40, transformPerspective: 1200, duration: 1.5, ease: 'expo.out', scrollTrigger: { trigger: item, start: 'top 85%' } });
-      gsap.from($('.timeline-marker', item), { scale: 0, duration: 1, ease: 'back.out(3)', scrollTrigger: { trigger: item, start: 'top 80%' } });
-    });
-
-    gsap.from('.impact-card', {
-      opacity: 0, rotationY: -80, x: -60, transformPerspective: 1400, transformOrigin: '0% 50%', stagger: 0.15, duration: 1.6, ease: 'expo.out',
-      scrollTrigger: { trigger: '.impact-grid', start: 'top 82%', once: true, onEnter: () => $$('.impact-number').forEach(countUp) },
-    });
-
-    $$('.project-card').forEach((card, i) => {
-      gsap.from(card, { opacity: 0, y: 140, rotationX: -35, rotationY: i % 2 ? -18 : 18, transformPerspective: 1200, duration: 1.6, ease: 'expo.out', delay: (i % 2) * 0.12, scrollTrigger: { trigger: card, start: 'top 90%' } });
-    });
-
-    reveal('.build-card', { opacity: 0, y: 100, rotationY: 30, transformPerspective: 1200, stagger: 0.15 }, '.builds-grid');
-
-    reveal('.belief', { opacity: 0, scale: 0.6, stagger: 0.1, ease: 'back.out(2)' }, '.beliefs', 'top 90%');
-
     reveal('.skills-sphere-wrap', { opacity: 0, scale: 0.6, duration: 1.6 }, '.skills-sphere-wrap');
-    $$('.skill-group').forEach((g) => {
-      gsap.from(g, { opacity: 0, y: 80, rotationX: -25, transformPerspective: 1000, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: g, start: 'top 90%' } });
-      gsap.from($$('.chip', g), { opacity: 0, y: 14, scale: 0.8, stagger: 0.05, duration: 0.6, ease: 'back.out(2)', scrollTrigger: { trigger: g, start: 'top 85%' } });
-    });
-
-    reveal('.edu-card', { opacity: 0, y: 120, rotationX: -45, transformPerspective: 1200, stagger: 0.18 }, '.edu-grid');
-    reveal('.lead-item', { opacity: 0, x: 60, stagger: 0.12 }, '.leadership');
-
-    reveal('.contact-tagline', { opacity: 0, y: 50 }, '.contact-content');
-    reveal('.contact-card', { opacity: 0, y: 80, rotationX: -50, transformPerspective: 1000, stagger: 0.12 }, '.contact-cards', 'top 90%');
-    reveal('.note-card', { opacity: 0, y: 80, rotationX: -20, transformPerspective: 1200 }, '.note-card', 'top 92%');
+    reveal('.contact-tagline', { opacity: 0, y: 40 }, '.contact-content');
 
     return () => {
       $('.hero-name').classList.add('ready');
       void nameChars;
       gsap.timeline({ defaults: { ease: 'expo.out', duration: 0.9 } })
         .to(heroBits, { opacity: 1, y: 0, stagger: 0.08 }, 0.05)
-        .add(() => $$('.hero-stats .stat-number').forEach(countUp), 0.15)
+        .add(() => $$('.hero-proof .stat-number').forEach(countUp), 0.15)
         .to(['.scroll-indicator', '.chaos-caption', '.hud'], { opacity: 1, stagger: 0.1 }, 0.6);
     };
   }
@@ -1450,14 +1562,8 @@
       active = el;
       const idx = sections.indexOf(el);
       const id = el.id;
-      const navId = NAV.some(([n]) => n === id) ? id : (/^story-/.test(id) ? 'story-0' : id === 'education' ? 'skills' : id === 'fit' ? 'contact' : id);
+      const navId = NAV.some(([n]) => n === id) ? id : (id === 'education' ? 'skills' : id === 'fit' ? 'contact' : id);
       navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + navId));
-      const rail = $('.method-rail');
-      if (rail) {
-        const inStory = /^story-/.test(id);
-        rail.classList.toggle('is-on', inStory);
-        $$('a', rail).forEach((a) => a.classList.toggle('active', inStory && a.getAttribute('href') === '#' + id));
-      }
       document.dispatchEvent(new CustomEvent('shn:section', { detail: { id, name: el.dataset.name, index: idx } }));
       if (hudNum) hudNum.textContent = String(idx + 1).padStart(2, '0');
       if (hudName) {
@@ -1777,15 +1883,9 @@
 
     render(data);
     document.documentElement.classList.add('is-rendered');
-    window.SHN = { data, scene: scene3d, t0, A, esc, icon, badge, fmtDate };
+    DATA = data;
+    window.SHN = { data, scene: scene3d, t0, A, esc, icon, badge, fmtDate, reveal };
     document.dispatchEvent(new CustomEvent('shn:rendered', { detail: window.SHN }));
-
-    if (scene3d) {
-      $$('.chapter').forEach((ch) => {
-        const c = scene3d.colors(ch.dataset.scene);
-        if (c) c.forEach((v, i) => ch.style.setProperty('--tone-' + 'abc'[i], v));
-      });
-    }
 
     A.init(data.analytics);
     A.watchSections($$('section[data-scene]'));
@@ -1801,12 +1901,19 @@
     initNoteForm(data);
     initClaims();
     initSkim();
+    initDrill();
+    methodCtl = initMethod(scene3d);
 
     playIntro();
     if (hasGSAP) ScrollTrigger.refresh();
     if (scene3d) scene3d.layout();
     initSectionTracking(scene3d);
-    if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
+    if (location.hash) {
+      // old links to the six chapters (#story-2) land on the same step in the one method panel
+      const m = /^#story-(\d+)$/.exec(location.hash);
+      const el = m ? $(`#method [data-step="${m[1]}"]`) : document.querySelector(location.hash);
+      if (el) { if (m || el.closest('.x-card')) reveal(el, true); else el.scrollIntoView(); }
+    }
     document.dispatchEvent(new CustomEvent('shn:ready', { detail: window.SHN }));
     let relayout = 0;
     document.addEventListener('shn:layout', () => {
@@ -1815,7 +1922,7 @@
     });
 
     window.addEventListener('click', (e) => {
-      if (e.target.closest('a, button, input, select, textarea, label, dialog, .glass-card, .skills-sphere-wrap, .navbar, .chapter-card, .agents-host, .visit-bar, .xray-panel, .fit-card')) return;
+      if (e.target.closest('a, button, input, select, textarea, label, dialog, .glass-card, .skills-sphere-wrap, .skill-row, .navbar, .chapter-card, .agents-host, .visit-bar, .xray-panel, .fit-card, .hero-proof')) return;
       if (scene3d) scene3d.explode();
       A.track('particles_scattered', { section: (e.target.closest('section') || {}).id || 'none' });
       const r = document.createElement('span');
