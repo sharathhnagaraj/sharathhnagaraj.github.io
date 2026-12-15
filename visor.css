@@ -224,6 +224,8 @@ html.xray .vz, html.xray .vz-lock { opacity: 0 !important; }
 .vz-gbox::before, .vz-gbox::after { content: ''; position: absolute; background: rgba(94, 235, 255, .2); }
 .vz-gbox::before { left: 50%; top: 0; bottom: 0; width: 1px; } .vz-gbox::after { top: 50%; left: 0; right: 0; height: 1px; }
 .vz-gbox i { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--amber, #FFB547); box-shadow: 0 0 5px var(--amber, #FFB547); }
+/* voice in is on hold: no mic readout unless it's switched on (helm.js adds html.shary-voice) */
+html:not(.shary-voice) .vz-tele li:has(> [data-v="voice"]) { visibility: hidden; }
 /* the dock is wider now (mic + orb): keep the hero caption clear of it */
 @media (min-width: 768px) { .hero-section .chaos-caption { right: 172px; } }
 .helm-boot.is-sealed { background: radial-gradient(ellipse at 50% 45%, #04182a 0%, #010409 70%); }

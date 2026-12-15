@@ -8,9 +8,11 @@
   - Assistant: answers only from content.json and fit.json. No server, no API, no language model.
     What a visitor types never leaves the browser; analytics get the intent name only.
   - Voice out: off by default; the browser's own speech synthesis.
-  - Voice in: the mic button (or V). Say "Shary, ..." then a question or a command ("go to projects", "scroll down",
-    "open everything", "show yourself", "stop listening"). The browser's speech service turns speech into text;
-    this page keeps none of it, and analytics get the intent name only. The mic switches itself off after 90 quiet seconds.
+  - Voice in: ON HOLD (Sharath, 2026-12-15: under review; Shary reports on it Fri 18 Dec evening). Hidden for visitors;
+    ?voice=1 turns it on for testing (remembered for the browser session). When on: the mic button (or V). Say "Shary, ..."
+    then a question or a command ("go to projects", "scroll down", "open everything", "show yourself", "stop listening").
+    The browser's speech service turns speech into text; this page keeps none of it, and analytics get the intent name only.
+    The mic switches itself off after 90 quiet seconds.
   - "Show yourself": Shary's core, full screen, in a grid room.
 */
 (() => {
@@ -213,7 +215,13 @@
   let dock = null, log = null, chips = null, input = null, whisperEl = null, heardEl = null, orbCore = null, feedEl = null;
   const ICON_SPK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path class="w1" d="M15.5 8.5a5 5 0 010 7"/><path class="w2" d="M19 5a10 10 0 010 14"/></svg>';
   const ICON_MIC = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Voice in is on hold: hidden unless ?voice=1 (then kept for the browser session). See the header.
+  const VOICE_IN = (() => {
+    const q = new URLSearchParams(location.search).get('voice');
+    try { if (q === '1') sessionStorage.setItem('shn_voice_in', '1'); if (q === '0') sessionStorage.removeItem('shn_voice_in'); return sessionStorage.getItem('shn_voice_in') === '1'; } catch (e) { return q === '1'; }
+  })();
+  const SR = VOICE_IN ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
+  document.documentElement.classList.toggle('shary-voice', !!SR);
   function makeDock() {
     dock = document.createElement('section');
     dock.className = 'helm-dock';
@@ -442,7 +450,7 @@
       ['l', 'left:-6%;top:12%', 'Agents on watch', agentCount()],
       ['r', 'right:-6%;top:16%', 'Answers from', 'This page only'],
       ['l amber', 'left:-14%;top:47%', 'Runs in', 'Your browser'],
-      ['r amber', 'right:-14%;top:51%', 'Voice', SR ? 'Say “Shary, …”' : 'Type /'],
+      SR ? ['r amber', 'right:-14%;top:51%', 'Voice', 'Say “Shary, …”'] : ['r amber', 'right:-14%;top:51%', 'Ask me', 'Press /'],
       ['l', 'left:-2%;top:80%', 'Numbers labelled', `${n} of ${n}`],
       ['r', 'right:-2%;top:83%', 'Sections mapped', String(secs)],
     ];
@@ -532,7 +540,7 @@
       run: () => { micStop('asked'); return { say: 'Mic off. Press V or tap the mic when you want me again.', next: NEXT.start(), quiet: true }; } },
     { id: 'listen-on', re: /\b(start listening|listen to me|mic on|turn on the mic(rophone)?|voice (mode|control|commands?)|hands[- ]free)\b/i,
       run: () => {
-        if (!SR) return { say: 'This browser has no speech recognition. Chrome, Edge and Safari have it; here, type instead.', next: NEXT.start() };
+        if (!SR) return { say: 'Voice control isn\'t available here. Type instead: press <kbd>/</kbd>.', next: NEXT.start() };
         setTimeout(() => micStart('asked'), 50);
         return { say: 'Turning the mic on.', next: NEXT.voice };
       } },
@@ -984,7 +992,7 @@
   // after the greeting: a short burst of real work, then a nudge if the visitor sits still
   function bootFeed() {
     const secs = document.querySelectorAll('main > section[data-name]').length, cards = document.querySelectorAll('.x-card').length, n = D.impact.length;
-    const lines = [['Indexing content.json', `${secs} sections · ${cards} cards`], ['Checking number labels', `${n}/${n}`], ['Loading fit.json', null], ['Microphone', SR ? 'ready · press V' : 'not in this browser']];
+    const lines = [['Indexing content.json', `${secs} sections · ${cards} cards`], ['Checking number labels', `${n}/${n}`], ['Loading fit.json', null]].concat(SR ? [['Microphone', 'ready · press V']] : []);
     lines.forEach(([t, v], i) => setTimeout(() => {
       if (v === null) { const f = feed(t); loadFit().then((F) => f.done(`${((F && F.skills) || []).length} skills`)); } else feed(t, v);
     }, 1200 + i * 650));
