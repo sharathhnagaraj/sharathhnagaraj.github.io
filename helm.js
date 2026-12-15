@@ -886,7 +886,7 @@
     const kindList = Object.keys(kinds).map((k) => `${kinds[k]} ${kindOf(k).label.toLowerCase()}`).join(', ');
     const pi = D.impact.findIndex((m) => m.kind === 'projected');
     steps.push({ sel: '#hero .hero-proof', name: 'Numbers', tag: 'Every number labelled', act: pi >= 0 ? `#hero [data-readout="${pi}"]` : null,
-      say: `${D.impact.length} numbers, each labelled: ${kindList}.${pi >= 0 ? ' Projected means opportunity found, not money recovered.' : ''}`, ms: 7500 });
+      say: `${D.impact.length} numbers, each labelled: ${kindList}.${pi >= 0 ? ' Projected means an opportunity found, not money already in hand.' : ''}`, ms: 7500 });
     const mk = D.method.steps.map((x) => x.key || x.title);
     steps.push({ sel: '#method [data-step="0"]', call: '#method .method-card', name: 'Method', tag: `${mk.length} steps`, play: true,
       say: `How he works, every time: ${mk.join(', ')}.`, ms: 7600 });
