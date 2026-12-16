@@ -325,9 +325,10 @@
   // Shary's corner never covers what you are reading: automatic bubbles and activity lines
   // only show where the page behind them is clear (replies to the visitor and the tour always show)
   const CONTENT = '.glass-card, p, li, h1, h2, h3, h4, a, button, input, textarea, img, .chip, .tech-tag, .proof-tile';
-  function covers(box) {
+  // sample right up to the edges: a heading or card that clips only a corner still counts
+  function covers(box, ys = [0.04, 0.5, 0.96]) {
     if (!box || !box.width || !box.height) return false;
-    for (const fx of [0.06, 0.5, 0.94]) for (const fy of [0.15, 0.5, 0.85]) {
+    for (const fx of [0.03, 0.25, 0.5, 0.75, 0.97]) for (const fy of ys) {
       const hit = document.elementsFromPoint(box.left + box.width * fx, box.top + box.height * fy)
         .find((n) => n.closest && n.closest('main, footer'));
       if (hit && hit.closest(CONTENT)) return true;
@@ -769,8 +770,13 @@
   function tuck() {
     if (feedEl) {
       // lines type themselves out leftwards, so judge the space a full line will take, not the letters so far
+      // and judge each line on its own, with a little air above and below it
       const b = feedEl.getBoundingClientRect(), w = Math.max(b.width, Math.min(300, b.right - 20));
-      feedEl.classList.toggle('is-tucked', !tour.on && feedEl.children.length > 0 && covers({ left: b.right - w, top: b.top, width: w, height: b.height }));
+      const rows = [...feedEl.children].filter((li) => !li.classList.contains('is-out'));
+      feedEl.classList.toggle('is-tucked', !tour.on && rows.some((li) => {
+        const r = li.getBoundingClientRect();
+        return covers({ left: b.right - w, top: r.top, width: w, height: r.height }, [-0.15, 0.5, 1.15]);
+      }));
     }
     if (whisperEl && whisperEl._auto && whisperEl.classList.contains('is-on') && covers(whisperEl.getBoundingClientRect())) {
       whisperEl.classList.add('is-hush'); whisperEl.classList.remove('is-on', 'is-action'); whisperEl.onclick = null;
@@ -779,7 +785,7 @@
   }
   let tuckRaf = 0;
   // cards fade and slide in without scrolling, so keep looking while something of Shary's is showing
-  setInterval(() => { if ((feedEl && feedEl.children.length) || (whisperEl && whisperEl._auto && whisperEl.classList.contains('is-on'))) tuck(); }, 200);
+  setInterval(() => { if ((feedEl && feedEl.children.length) || (whisperEl && whisperEl._auto && whisperEl.classList.contains('is-on'))) tuck(); }, 100);
   addEventListener('scroll', () => { if (!tuckRaf) tuckRaf = requestAnimationFrame(() => { tuckRaf = 0; tuck(); }); }, { passive: true });
   function feed(text, status, ms) {
     if (!feedEl || !text || !st.booted) return { done() {} };
