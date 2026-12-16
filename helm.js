@@ -627,6 +627,17 @@
         if (hasFit()) { goSoon('#fit'); setTimeout(() => { const t = $('#fit textarea'); if (t) t.focus({ preventScroll: true }); }, 900); return { say: 'Paste the job description into the fit check. It stays in your browser. Or paste it here and I\'ll run it for you.', next: NEXT.start() }; }
         return { say: 'Paste a job description here and I\'ll tell you which asks have evidence on this page and which don\'t.', next: [['Does he know SQL?', 'does he know SQL'], ['His best work', 'best work']] };
       } },
+    // Case studies come before the broad intents: "case study results" is about a case, not the Numbers list.
+    { id: 'project-n', re: /\b(projects?|case(?:[- ]stud(?:y|ies))?|stud(?:y|ies))\b/i,
+      run: (q) => {
+        const n = pickProject(q), p = D.projects[n];
+        if (!p) return null;
+        goSoon(`#projects [data-idx="${n}"]`);
+        const k = p.kicker ? `<span class="hd-ev">${esc(p.kicker)}</span><br>` : '';
+        const more = D.projects.length > 1 ? [['Another case study', 'projects']] : [];
+        return { say: `<b>${esc(p.title)}</b><br>${k}<b>Problem.</b> ${esc(p.problem)}<br><b>Approach.</b> ${esc(p.approach || '')}<br><b>Result.</b> ${esc(p.result)}`, next: more.concat([['Get his CV', 'cv']]) };
+      } },
+    { id: 'projects', re: /\b(projects?|case[- ]stud(?:y|ies)|portfolio)\b/i, run: () => projectList() },
     { id: 'agents', re: /\b(agents?|shary|kingdom|ai system|multi-?agent|this (site|page)|how (is|was) (this|it) built|built this|who (built|made|runs))\b/i,
       run: () => { goSoon('#builds'); return { say: `${esc(builtLine())} This page itself is plain files on GitHub Pages: no server, no API keys.`, next: NEXT.afterBuilt }; } },
     { id: 'method', re: /\b(how does he work|method|approach|process|framework|how he (works|thinks|solves))\b/i,
@@ -643,23 +654,34 @@
         const li = D.experience.map((x) => `<li><b>${esc(x.role)}</b>, ${esc(x.company)} <span>${esc(x.period)}</span></li>`).join('');
         return { say: `${D.experience.length} roles, newest first:<ul class="hd-list">${li}</ul>`, next: [['Case studies', 'projects'], ['His best work', 'best work']] };
       } },
-    { id: 'projects', re: /\b(projects?|case stud(y|ies)|portfolio pieces|examples?)\b/i,
-      run: () => {
-        goSoon('#projects');
-        return { say: `${D.projects.length} case studies, each with the problem, the approach and the result. Pick one:`, next: D.projects.map((p, i) => [p.title, 'project ' + (i + 1)]) };
-      } },
-    { id: 'project-n', re: /^project ([1-9])$/i,
-      run: (q) => {
-        const n = Number(q.match(/([1-9])/)[1]) - 1, p = D.projects[n];
-        if (!p) return null;
-        goSoon(`#projects [data-idx="${n}"]`);
-        return { say: `<b>${esc(p.title)}</b><br>${esc(p.problem)} ${esc(p.result)}`, next: [['Another case study', 'projects'], ['Get his CV', 'cv']] };
-      } },
-    { id: 'education', re: /\b(education|degree|mba|pgdm|college|university|studied|qualification|gim|rvce)\b/i,
+    { id: 'projects', re: /\b(portfolio pieces|examples?)\b/i, run: () => projectList() },
+    { id: 'education', re: /\b(education|degree|mba|pgdm|college|university|studied|qualification|gim|rvce)\b|\b(where|what) did he study\b/i,
       run: () => { goSoon('#education'); const li = D.education.map((e) => `<li><b>${esc(e.degree)}</b>, ${esc(e.school)} <span>${esc(e.period)}</span></li>`).join(''); return { say: `<ul class="hd-list">${li}</ul>`, next: NEXT.afterAbout }; } },
     { id: 'location', re: /\b(where (is he|does he live|based)|location|city|based in)\b/i,
       run: () => ({ say: `Based in ${esc(D.person.location)}.`, next: NEXT.start() }) },
   ];
+  function projectList() {
+    goSoon('#projects');
+    return { say: `${D.projects.length} case studies, each with the problem, the approach and the result. Pick one:`, next: D.projects.map((p, i) => [p.title, 'project ' + (i + 1)]) };
+  }
+  // Which case study a question means: by number ("project 2", "case study 3"), by order ("the first one"), or by a word from its title or kicker.
+  const ORD = { first: 0, one: 0, second: 1, two: 1, third: 2, three: 2, fourth: 3, four: 3, fifth: 4, five: 4, sixth: 5, six: 5 };
+  const STOP = new Set(['about', 'there', 'their', 'which', 'study', 'studies', 'project', 'projects', 'case', 'cases', 'tell', 'show', 'open', 'more', 'what', 'with', 'from', 'that', 'this', 'into', 'hidden', 'process', 'result', 'results', 'approach', 'problem', 'work']);
+  function pickProject(q) {
+    const t = q.toLowerCase(), N = D.projects.length;
+    let m = t.match(/\b(?:project|case(?:[- ]study)?|study|number|no\.?|#)\s*#?([1-9])\b/) || t.match(/^#?([1-9])$/);
+    if (m) return Number(m[1]) - 1 < N ? Number(m[1]) - 1 : -1;
+    m = t.match(/\b(first|second|third|fourth|fifth|sixth|one|two|three|four|five|six|last|latest)\b(?: (?:one|case|project|study))?/);
+    if (m && /\b(case|project|stud)/.test(t)) return /last|latest/.test(m[1]) ? N - 1 : (ORD[m[1]] < N ? ORD[m[1]] : -1);
+    const words = (t.match(/[a-z][a-z-]{3,}/g) || []).filter((w) => !STOP.has(w));
+    let best = -1, top = 0;
+    D.projects.forEach((p, i) => {
+      const pw = `${p.title} ${p.kicker || ''}`.toLowerCase().match(/[a-z][a-z-]{3,}/g) || [];
+      const score = words.filter((w) => pw.some((x) => x === w || (w.length >= 5 && (x.startsWith(w) || w.startsWith(x))))).length;
+      if (score > top) { top = score; best = i; }
+    });
+    return best;
+  }
   const SKILLS_GENERAL = /\b(skills?|tool ?kit|tools|tech ?stack|stack|technolog(y|ies)|what can he do)\b/i;
   const ABOUT = /\b(who is|about|introduce|tell me|what does he do|background|bio|sharath)\b|^about$/i;
 
@@ -702,7 +724,7 @@
     for (const it of INTENTS) {
       if (!it.re.test(text)) continue;
       // A specific tool beats a broad match ("does he know SQL" is a skill question, not "experience").
-      if (['experience', 'projects', 'impact', 'method'].includes(it.id)) {
+      if (['experience', 'projects', 'project-n', 'impact', 'method'].includes(it.id)) {
         await loadFit();
         if (skillHits(text).length && /\b(know|use|used|skill|experience (with|in)|worked (with|on)|familiar|proficient|can he|does he|has he)\b/i.test(text)) break;
       }
